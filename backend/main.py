@@ -13,6 +13,35 @@ else:
 
 load_dotenv()
 
+import psycopg
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+
+def init_neon_db():
+    if not DATABASE_URL:
+        return
+    try:
+        with psycopg.connect(DATABASE_URL) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS riwayat_negosiasi (
+                        id SERIAL PRIMARY KEY,
+                        nama_acara VARCHAR(255),
+                        nama_umkm VARCHAR(255),
+                        ringkasan TEXT,
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+            conn.commit()
+    except Exception as e:
+        print("DB init warning:", e)
+
+
+init_neon_db()
+
 app = FastAPI(title="Server SOKONG AI")
 
 app.add_middleware(
