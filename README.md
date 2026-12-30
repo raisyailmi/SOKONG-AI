@@ -41,10 +41,10 @@ Buka [ruang sponsor](http://localhost:3000/dashboard) dan [dokumentasi FastAPI](
 ## Skenario latihan dua menit
 
 1. Gunakan contoh festival dengan 200 peserta, target Rp300.000, kebutuhan konsumsi dan fasilitas MC serta pembagian brosur. Biarkan Gemini nonaktif untuk mengikuti contoh ini persis.
-2. Cari paket. Baca hasil penyaringan dan jejak tindakan. Pilih Ayam Geprek Juara Kos. Dana dibatasi Rp250.000. Angka Rp1.250 per peserta tidak mencakup 40 kotak makan.
-3. Ajukan dan setujui sebagai panitia. Pastikan status masih menunggu dan belum muncul tombol cetak.
+2. Cari paket. Baca hasil penyaringan dan jejak tindakan. Pilih Ayam Geprek Juara Kos. Batas atasnya Rp250.000. Klik **Rundingkan dengan mitra**. Agen panitia menambah satu promosi dan kedua agen sepakat di Rp210.000. Nilai per peserta tidak mencakup 40 kotak makan.
+3. Baca percakapan tawar-menawar, lalu setujui sebagai panitia. Pastikan status masih menunggu dan belum muncul tombol cetak.
 4. Pilih **Buka sebagai UMKM**. Tawar ulang menjadi Rp200.000 dan tulis alasan. Kedua suara kembali kosong. Setujui v2 sebagai UMKM, pindah ke panitia dan setujui v2 yang sama.
-5. Periksa nominal Rp1.000 per peserta, dua bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
+5. Periksa nominal Rp1.000 per peserta, tiga bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
 6. Buat pencarian lain untuk kopi tanpa stan. Hasil menjelaskan fasilitas yang kurang. Aktifkan stan dan MC, lalu cari lagi. Untuk mencoba penolakan, gunakan draf baru.
 
 ## Teknologi dan arsitektur
@@ -58,6 +58,7 @@ Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berk
 | `frontend/src/app/dashboard/Deal.tsx` | Menampilkan rincian paket, tugas manusia, jejak tindakan dan bukti. |
 | `backend/main.py` | Memuat data, mengatur CORS, memasang router dan menyediakan simulasi katalog lama. |
 | `backend/agent.py` | Menjalankan alat terpisah, membatasi pilihan model, dan menyiapkan rekomendasi. |
+| `backend/negotiation.py` | Menjalankan agen panitia dan agen UMKM yang saling menawar, maksimal 5 giliran. Tiap agen hanya menerima data rahasia pihaknya. Server menolak usulan di luar batas. |
 | `backend/workflow.py` | Memeriksa identitas, status, versi, kedua persetujuan dan penulisan atomik. |
 | `backend/test_workflow.py` | Menguji 15 mitra, peran, kasus kosong, konflik dua tab, revisi, penolakan, penyimpanan, dan respons alat tiruan. |
 

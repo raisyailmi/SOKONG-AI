@@ -19,10 +19,15 @@ export type Offer = {
   id: string; name: string; cap: number; cash: number; per_person: number; gap: number;
   barter: string; return_for: string; needs: Facility[]; hits: string[]; audience_hits: string[];
 };
+export type Turn = {
+  by: Role; action: "usul" | "terima" | "mundur"; cash: number | null;
+  facilities: Facility[]; message: string;
+};
+export type Talk = { partner: string; agreed: boolean; mode: string; note?: string | null; turns: Turn[] };
 export type RecordData = {
   id: string; rev: number; version: number; mode: string; status: keyof typeof labels;
   brief: Brief; options: Offer[]; blocked: {name: string; missing: Facility[]}[];
-  offer: Offer | null; approvals: Role[]; evidence: {label: string; link: string | null}[];
+  offer: Offer | null; talk?: Talk; approvals: Role[]; evidence: {label: string; link: string | null}[];
   log: {at: string; action: string; summary: string}[];
 };
 export type HistoryData = { role: Role; items: RecordData[] };

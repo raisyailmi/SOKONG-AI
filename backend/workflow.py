@@ -13,8 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 if __package__:
     from .agent import Brief, EVIDENCE, make_case, trace
+    from .negotiation import LABELS, negotiate_deal, rp
 else:
     from agent import Brief, EVIDENCE, make_case, trace
+    from negotiation import LABELS, negotiate_deal, rp
 
 
 class Action(BaseModel):
@@ -70,7 +72,7 @@ def view(case, user):
         return case
     return {**case, "options": [], "blocked": [],
             "log": [item for item in case["log"] if item["action"] in
-                    ("pilih", "setuju", "revisi", "tolak", "terbit", "bukti")]}
+                    ("runding", "pilih", "setuju", "revisi", "tolak", "terbit", "bukti")]}
 
 
 @contextmanager
@@ -108,18 +110,38 @@ def require(ok, message, status=409):
         raise HTTPException(status, message)
 
 
-def apply_action(case, cmd, user):
+def find_option(case, cmd, user):
+    check_access(case, user)
+    require(case["rev"] == cmd.rev, "Draf telah berubah. Muat ulang sebelum melanjutkan.")
+    require(user == "panitia" and case["status"] == "pilihan", "Pilih dari hasil pencarian.")
+    pick = next((p for p in case["options"] if p["id"] == cmd.partner_id), None)
+    require(pick, "Mitra belum diperiksa.", 422)
+    return pick
+
+
+def apply_action(case, cmd, user, talk=None):
     check_access(case, user)
     require(case["rev"] == cmd.rev, "Draf telah berubah. Muat ulang sebelum melanjutkan.")
     action = cmd.action
     role = user.split(":")[0]
     offer = case["offer"]
     if action == "pilih":
-        require(role == "panitia" and case["status"] == "pilihan", "Pilih dari hasil pencarian.")
-        pick = next((p for p in case["options"] if p["id"] == cmd.partner_id), None)
-        require(pick, "Mitra belum diperiksa.", 422)
-        case.update(offer=dict(pick), version=1, status="menunggu")
-        trace(case, action, f"Panitia mengajukan draf v1 kepada {pick['name']}.")
+        pick = find_option(case, cmd, user)
+        case["talk"] = talk
+        end = talk["turns"][-1]
+        if talk["agreed"]:
+            extras = [LABELS[f] for f in end["facilities"] if f not in pick["needs"]]
+            case.update(version=1, status="menunggu", offer={
+                **pick, "cash": end["cash"], "needs": end["facilities"],
+                "per_person": round(end["cash"] / case["brief"]["people"]),
+                "gap": case["brief"]["target"] - end["cash"],
+                "return_for": pick["return_for"] + (", ditambah " + ", ".join(extras) if extras else "")})
+            trace(case, "runding", f"Agen panitia dan agen {pick['name']} sepakat {rp(end['cash'])} "
+                  f"setelah {len(talk['turns'])} giliran.")
+            trace(case, action, f"Draf v1 untuk {pick['name']} menunggu persetujuan kedua pihak.")
+        else:
+            who_left = "panitia" if end["by"] == "panitia" else pick["name"]
+            trace(case, "runding", f"Belum ada titik temu dengan {pick['name']}. Agen {who_left} mundur.")
     elif action == "bukti":
         require(role == "panitia", "Hanya panitia yang mengirim bukti.", 403)
         require(case["status"] == "terbit", "Draf belum disetujui kedua pihak.")
@@ -202,13 +224,19 @@ def router_for(catalog):
 
     @router.post("/kasus/{uid}")
     def act(uid: UUID, cmd: Action, user=Depends(who)):
+        talk = None
+        if cmd.action == "pilih":
+            # Negosiasi memanggil model, jadi dijalankan tanpa menahan koneksi database.
+            with database() as sql:
+                case = load(sql, uid)
+            talk = negotiate_deal(Brief(**case["brief"]) if case else None, find_option(case, cmd, user))
         with database() as sql:
             case = load(sql, uid)
-            apply_action(case, cmd, user)
+            apply_action(case, cmd, user, talk)
             # Compare-and-swap prevents double publication from stale tabs.
             changed = sql("""UPDATE sokong_cases SET data=?,rev=?,partner=?,changed_at=CURRENT_TIMESTAMP
                              WHERE id=? AND rev=?""",
-                          (json.dumps(case), case["rev"], case["offer"]["id"], str(uid), cmd.rev))
+                          (json.dumps(case), case["rev"], case["offer"] and case["offer"]["id"], str(uid), cmd.rev))
             require(changed.rowcount == 1, "Sudah ada perubahan. Muat ulang draf.")
         return view(case, user)
 

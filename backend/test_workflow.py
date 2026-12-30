@@ -11,6 +11,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from main import app, DATA_UMKM
 from agent import Brief, make_case
+from negotiation import limit, negotiate_deal
 
 ADMIN = "a" * 28
 KEYS = {p["id"]: p["id"] + "b" * 24 for p in DATA_UMKM}
@@ -109,7 +110,7 @@ class Flow(unittest.TestCase):
         done = self.act(one, "setuju")
         self.assertEqual(done["status"], "terbit")
         self.assertEqual(done["offer"]["per_person"], 1000)
-        self.assertEqual(len(done["evidence"]), 2)
+        self.assertEqual(len(done["evidence"]), len(first["offer"]["needs"]))
         self.act(one, "setuju", status=409)
         self.act(done, "tolak", note="Terlambat",status=409)
         self.act(done, "bukti", index=0, link="http://example.org", status=422)
@@ -117,6 +118,75 @@ class Flow(unittest.TestCase):
         loaded = self.client.get(self.url,headers=auth(key)).json()["items"][0]
         self.assertEqual(loaded["evidence"][0]["link"], "https://example.org/test")
         self.assertEqual(len([t for t in loaded["log"] if t["action"] == "terbit"]), 1)
+
+    def test_two_way_rules(self):
+        case = self.choose()
+        turns = case["talk"]["turns"]
+        self.assertEqual([t["by"] for t in turns], ["panitia", "mitra", "panitia", "mitra", "panitia"])
+        self.assertEqual(turns[-1]["action"], "terima")
+        # Promosi tambahan menaikkan dana dari 70% ke 85% batas Rp300.000.
+        self.assertEqual([turns[1]["cash"], turns[3]["cash"]], [210000, 255000])
+        self.assertEqual(case["offer"]["cash"], 255000)
+        self.assertEqual(case["offer"]["needs"], ["stan", "mc", "logo"])
+        self.assertIn("logo", case["offer"]["return_for"])
+        self.assertEqual(case["approvals"], [])
+
+    def scripted(self, *moves):
+        """Menjalankan negosiasi dengan jawaban model tiruan, lalu mengembalikan hasil dan isi permintaan."""
+        from google.genai import types
+        option = self.create(goal="20 gelas kopi")["options"][0]
+        seen, answers = [], iter(moves)
+        def respond(**kw):
+            seen.append(json.loads(kw["contents"]))
+            part = types.Part.from_function_call(name="respond", args={"message": "Halo", **next(answers)})
+            return types.GenerateContentResponse(candidates=[
+                types.Candidate(content=types.Content(role="model", parts=[part]))])
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "fake"}), patch("google.genai.Client") as mock:
+            mock.return_value.models.generate_content.side_effect = respond
+            return negotiate_deal(Brief(**brief(use_ai=True)), option), seen
+
+    def test_two_way_gemini(self):
+        base = ["stan", "mc"]
+        talk, seen = self.scripted(
+            {"action": "usul", "cash": 350000, "facilities": base},
+            {"action": "usul", "cash": 300000, "facilities": base},   # Di atas batas, harus diperbaiki.
+            {"action": "usul", "cash": 200000, "facilities": base},
+            {"action": "terima"})
+        self.assertNotEqual(talk["mode"], "aturan")
+        self.assertTrue(talk["agreed"])
+        self.assertEqual(talk["turns"][-1]["cash"], 200000)
+        self.assertIn("usulan_sebelumnya_ditolak_sistem", seen[2])
+        self.assertNotIn("batas_tunai", json.dumps(seen[0]))
+        self.assertNotIn("target_tunai", json.dumps(seen[1]))
+        talk, _ = self.scripted({"action": "usul", "cash": 350000, "facilities": base}, {"action": "mundur"})
+        self.assertFalse(talk["agreed"])
+        # Panitia tidak boleh membuka di bawah targetnya sendiri.
+        talk, seen = self.scripted({"action": "usul", "cash": 150000, "facilities": base},
+            {"action": "usul", "cash": 350000, "facilities": base}, {"action": "mundur"})
+        self.assertEqual(talk["turns"][0]["cash"], 350000)
+        # Dua usulan tidak sah berturut-turut mengulang seluruh negosiasi dengan aturan.
+        bad = {"action": "usul", "cash": 350000, "facilities": ["stan", "mc", "banner"]}
+        talk, _ = self.scripted(bad, bad)
+        self.assertEqual(talk["mode"], "aturan")
+
+    def test_no_deal_keeps_options(self):
+        case = self.create(goal="20 gelas kopi")
+        failed = {"partner": "Kopi", "agreed": False, "mode": "aturan", "turns": [
+            {"by": "mitra", "action": "mundur", "cash": None, "facilities": [], "message": "Maaf"}]}
+        with patch("workflow.negotiate_deal", return_value=failed):
+            stuck = self.act(case, "pilih", partner_id="umkm-01")
+        self.assertEqual((stuck["status"], stuck["offer"]), ("pilihan", None))
+        self.assertFalse(self.client.get(self.url, headers=auth(KEYS["umkm-01"])).json()["items"])
+        self.assertEqual(self.act(stuck, "pilih", partner_id="umkm-01")["status"], "menunggu")
+
+    def test_every_partner_stays_in_limits(self):
+        every = ["stan", "mc", "logo", "sosial", "distribusi", "presentasi", "banner"]
+        for p, query in zip(DATA_UMKM, "kopi spanduk ayam laundry coworking kaos teh dokumentasi roti rambut motor kacamata pulpen salad proyektor".split(), strict=True):
+            case = self.create(goal="Butuh " + query, facilities=every, target=500000)
+            offer = self.act(case, "pilih", partner_id=p["id"])["offer"]
+            needs = case["options"][0]["needs"]
+            self.assertLessEqual(offer["cash"], limit(p["anggaran_tunai_maks"], needs, offer["needs"]))
+            self.assertLessEqual(offer["cash"], p["anggaran_tunai_maks"])
 
     def test_concurrent_approval(self):
         case = self.act(self.choose(),"setuju")

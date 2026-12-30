@@ -72,7 +72,12 @@
 .buttons button {min-height:42px}
 .reject {color:#9b3620}
 .decision,.login form {display:grid;gap:16px}
-.blocked,.proof {margin-top:36px}
+.blocked,.proof,.talk {margin-top:36px}
+.talk>p:not(.tag),.talk small {color:#53665c;font-size:14px}
+.talk ol {display:grid;gap:12px;margin-block:18px}
+.talk li {list-style:none;width:min(88%,520px);padding:14px 18px;background:white;border:1px solid var(--border);border-radius:12px}
+.talk li[data-by=mitra] {justify-self:end;background:#e8f3c1;border-color:#c3d586}
+.talk li p {margin-block:4px 6px;font-size:15px}
 .blocked p {margin-block:12px}
 .proof>div {padding:20px 0;border-bottom:1px solid var(--border)}
 .proof form {margin-top:12px}
@@ -124,7 +129,7 @@
 }
 @media print {
   .workspace {width:100%;margin:0;color:black}
-  .workspace :is(.tabs,.tools,.ledger,.proof,.disclaimer,.error,.controls,button){display:none!important}
+  .workspace :is(.tabs,.tools,.ledger,.proof,.talk,.disclaimer,.error,.controls,button){display:none!important}
   .spread{display:block}
   .option{break-inside:avoid}
   .workspace h1{font-size:25pt}

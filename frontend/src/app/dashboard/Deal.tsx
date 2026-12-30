@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, Printer, RotateCcw, ShieldCheck } from "lucide-react";
-import { facilities, labels, rp, time, type RecordData, type Role, type Decision } from "./api";
+import { facilities, labels, rp, time, type Talk, type RecordData, type Role, type Decision } from "./api";
 import s from "./agent.module.css";
 
 type Props = {
@@ -10,9 +10,25 @@ type Props = {
 
 const steps: Record<string,string> = {
   search_partners:"Periksa kebutuhan", negotiate:"Hitung tawaran", prepare_draft:"Susun pilihan",
-  fallback:"Beralih ke aturan", pilih:"Ajukan draf", setuju:"Catat persetujuan", revisi:"Tawar ulang",
+  fallback:"Beralih ke aturan", runding:"Rundingkan syarat", pilih:"Ajukan draf", setuju:"Catat persetujuan", revisi:"Tawar ulang",
   tolak:"Hentikan proses", terbit:"Terbitkan kesepakatan", bukti:"Catat bukti",
 };
+
+function Conversation({talk}:{talk:Talk}) {
+  return <section className={s.talk}>
+    <p className={s.tag}>{talk.mode==="aturan"?"Simulasi · aturan lokal":"Gemini · "+talk.mode}</p>
+    <h2>{talk.agreed?"Hasil tawar-menawar":"Belum ada titik temu dengan "+talk.partner}</h2>
+    <p>Kedua pihak diwakili agen AI atau aturan simulasi. Pemilik usaha belum dihubungi.</p>
+    {talk.note && <p>{talk.note}</p>}
+    <ol>{talk.turns.map((t,i)=><li key={i} data-by={t.by}>
+      <strong>{t.by==="panitia"?"Agen panitia":"Agen "+talk.partner}</strong>
+      <p>{t.message}</p>
+      <small>{t.action==="mundur"?"Mundur":(t.action==="terima"?"Sepakat · ":"Usul · ")
+        +rp(t.cash ?? 0)+" · "+t.facilities.map(f=>facilities[f]).join(", ")}</small>
+    </li>)}</ol>
+    {!talk.agreed && <p>Pilih mitra lain, coba lagi, atau ubah kebutuhan.</p>}
+  </section>;
+}
 
 function Decisions({item,role,pending,act}:Props) {
   const [mode,setMode]=useState<"setuju"|"revisi"|"tolak"|null>(null);
@@ -65,6 +81,7 @@ export default function Deal(props:Props) {
       <p className={s.meta}>{event.location} · {event.people.toLocaleString("id-ID")} peserta · Target {rp(event.target)}</p>
       <p className={s.goal}>{event.goal}</p>
       {!o ? <>
+        {item.talk && <Conversation talk={item.talk}/>}
         <div className={s.row}><h2>{item.options.length? "Paket yang cocok":"Belum ada paket yang cocok"}</h2>
           <button onClick={edit} className={s.edit}><RotateCcw size={15}/> Ubah kebutuhan</button></div>
         {item.options.length===0 && <p>Coba jelaskan produk yang kamu cari atau periksa fasilitas yang tersedia.</p>}
@@ -73,12 +90,12 @@ export default function Deal(props:Props) {
           <h3>{p.name}</h3>
           <p>Cocok untuk {p.hits.join(", ")}{p.audience_hits.length>0?" · Audiens: "+p.audience_hits.join(", "):""}</p>
           <div className={s.amount}>{rp(p.cash)} <small>≈ {rp(p.per_person)} / peserta</small></div>
-          <p>{p.gap>0 ? "Di bawah target "+rp(p.gap)+" karena batas tunai mitra." : "Target tunai tercapai dalam simulasi."}</p>
+          <p>{p.gap>0 ? "Di bawah target "+rp(p.gap)+" karena batas tunai mitra." : "Target tunai masih dalam batas mitra."} Angka ini batas atas sebelum tawar-menawar.</p>
           <dl><dt>Barter</dt><dd>{p.barter}</dd><dt>Imbalan</dt><dd>{p.return_for}</dd></dl>
           <button className={s.dark} disabled={pending} onClick={()=>act({action:"pilih",partner_id:p.id})}>
-            Ajukan ke mitra <ArrowUpRight size={17}/></button>
+            {pending?"Agen sedang berunding…":<>Rundingkan dengan mitra <ArrowUpRight size={17}/></>}</button>
         </article>)}
-        {item.options.length>0 && <p className={s.hint}>Satu pilihan per pencarian. Data acara dan draf akan tampil di ruang mitra terpilih. Cek jumlah barang bersama mitra sebelum setuju.</p>}
+        {item.options.length>0 && <p className={s.hint}>Agen panitia dan agen mitra akan menawar syarat. Setelah sepakat, pilihan terkunci. Data acara dan draf akan tampil di ruang mitra terpilih. Cek jumlah barang bersama mitra sebelum setuju.</p>}
         {item.blocked.length>0 && <section className={s.blocked}><h3>Fasilitas yang belum tersedia</h3>
           {item.blocked.map(p=><p key={p.name}>{p.name} membutuhkan {p.missing.map(id=>facilities[id]).join(", ")}.</p>)}
         </section>}
@@ -91,6 +108,7 @@ export default function Deal(props:Props) {
           {item.status==="ditolak"?<p>Draf ditutup. Lihat alasannya di riwayat aktivitas.</p>:
             <Decisions {...props} key={item.rev}/>}
         </article>
+        {item.talk && <Conversation talk={item.talk}/>}
         {item.status==="terbit" && <>
           <button type="button" className={s.dark} onClick={()=>window.print()}><Printer size={17}/> Cetak / simpan PDF</button>
           <section className={s.proof}><h2>Bukti promosi</h2>
