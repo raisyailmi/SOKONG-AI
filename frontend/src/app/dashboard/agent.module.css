@@ -101,6 +101,7 @@
 .ledger h3 {font-size:16px;letter-spacing:-.01em;margin-bottom:3px}
 .ledger :is(p,time) {font-size:14px;color:#53665c}
 .ledger li p {color:var(--forest)}
+.ledger code {margin-left:10px;font:12px var(--font-geist-mono),monospace;color:#53665c}
 .skeleton {display:grid;gap:26px;max-width:680px}
 .skeleton i {height:48px;border-radius:9px;background:#e6e8df}
 .skeleton i:first-of-type {width:240px;height:40px}

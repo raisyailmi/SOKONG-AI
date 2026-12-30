@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Printer, RotateCcw } from "lucide-react";
-import { facilities, labels, rp, time, type Talk, type Facility, type RecordData, type Role, type Value, type Decision } from "./api";
+import { facilities, labels, rp, time, type Talk, type Facility, type Offer, type RecordData, type Role, type Value, type Decision } from "./api";
 import s from "./agent.module.css";
 
 type Props = {
@@ -17,10 +17,13 @@ const steps: Record<string,string> = {
 
 const engine = (mode:string) => mode==="aturan" ? "Aturan lokal, tanpa Gemini" : "Gemini, "+mode;
 
+// Nama fungsi di backend yang dipanggil agen. Langkah manusia tidak punya nama fungsi.
+const tools = ["split_needs","search_partners","negotiate","prepare_draft"];
+
 function balance(ratio:number) {
-  return ratio<70 ? "UMKM memberi lebih banyak daripada nilai promosi yang diterima. Pertimbangkan menambah promosi."
+  return ratio<66 ? "Dukungan UMKM melewati 1,5 kali nilai promosi. Kurangi barang atau tunai."
     : ratio>140 ? "Nilai promosi lebih besar daripada dukungan UMKM. Ada ruang meminta dukungan lebih."
-    : "Nilai yang diberi dan diterima cukup seimbang.";
+    : "Adil. Dukungan UMKM tidak lebih dari 1,5 kali nilai promosi.";
 }
 
 function Valuation({value,cash}:{value:Value; cash:number}) {
@@ -39,12 +42,19 @@ function Valuation({value,cash}:{value:Value; cash:number}) {
   </details>;
 }
 
+function Total({label,offer}:{label:string; offer:Offer}) {
+  const value=offer.value;
+  return <div className={s.total}>
+    <span>{label}<small>{value && value.barter_total>0 ? "Barang "+rp(value.barter_total)+", tunai "+rp(offer.cash) : "Tunai"}</small></span>
+    <strong>{rp(value?.support_total ?? offer.cash)}</strong></div>;
+}
+
 function Packages({item,siblings,open,pending}:Pick<Props,"item"|"siblings"|"open"|"pending">) {
-  const total=siblings.reduce((sum,r)=>sum+(r.offer && r.status!=="ditolak" ? r.offer.cash : 0),0);
+  const total=siblings.reduce((sum,r)=>sum+(r.offer && r.status!=="ditolak" ? r.offer.value?.support_total ?? r.offer.cash : 0),0);
   return <nav className={s.packages} aria-label="Paket dalam acara ini">
     {siblings.map(r=><button key={r.id} disabled={pending} aria-current={r.id===item.id?"page":undefined}
       onClick={()=>open(r.id)}><strong>{r.group!.name}</strong><small>{labels[r.status]}</small></button>)}
-    {total>0 && <p>Total tunai yang dirundingkan: {rp(total)}</p>}
+    {total>0 && <p>Total dukungan yang dirundingkan: {rp(total)}</p>}
   </nav>;
 }
 
@@ -57,7 +67,7 @@ function Conversation({talk}:{talk:Talk}) {
       <strong>{t.by==="panitia"?"Agen panitia":"Agen "+talk.partner}</strong>
       <p>{t.message}</p>
       <small>{t.action==="mundur"?"Mundur":(t.action==="terima"?"Sepakat · ":"Usul · ")
-        +rp(t.cash ?? 0)+" · "+t.facilities.map(f=>facilities[f]).join(", ")}</small>
+        +(t.terms || rp(t.cash ?? 0))+" · "+t.facilities.map(f=>facilities[f]).join(", ")}</small>
     </li>)}</ol>
     {!talk.agreed && <p>Pilih mitra lain, coba lagi, atau ubah kebutuhan.</p>}
   </section>;
@@ -67,6 +77,8 @@ function Decisions({item,role,pending,act}:Props) {
   const [mode,setMode]=useState<"setuju"|"revisi"|"tolak"|null>(null);
   const offer=item.offer!;
   const max=Math.min(item.brief.target,offer.cap);
+  const goods=offer.value?.goods ?? [];
+  const ceiling=offer.value?.ceiling;
   return <>
     <div className={s.votes}>{(["panitia","mitra"] as Role[]).map(who=>
       <div key={who}><span>{who==="panitia"?"Ketua panitia":"Pemilik UMKM"}</span>
@@ -79,14 +91,20 @@ function Decisions({item,role,pending,act}:Props) {
         const note=String(data.get("note")??"").trim();
         if (mode==="setuju") act({action:"setuju"});
         else if(mode==="tolak") act({action:"tolak",note});
-        else act({action:"revisi",cash:Number(data.get("cash")),note});
+        else act({action:"revisi",cash:Number(data.get("cash")),note,
+          ...(goods.length ? {goods:goods.map((_,i)=>Number(data.get("goods"+i)))} : {})});
       }}>
-        {mode==="setuju" ? <p>Setujui {rp(offer.cash)} dan barter di atas sebagai {role==="mitra"?"UMKM":"panitia"}? Pastikan jumlah barang sudah dicek.
+        {mode==="setuju" ? <p>Setujui barter dan tunai {rp(offer.cash)} di atas sebagai {role==="mitra"?"UMKM":"panitia"}? Pastikan jumlah barang sudah dicek.
           Versi ini terkunci setelah kedua pihak setuju.</p> :
           <>
-            {mode==="revisi" && <label>Usulan tunai, maksimal {rp(max)}
-              <input type="number" required min={100000} max={max} name="cash" defaultValue={offer.cash}/>
-              <small>Persetujuan sebelumnya akan dihapus.</small></label>}
+            {mode==="revisi" && <>
+              {goods.map((g,i)=><label key={g.item}>{g.item}, {rp(g.unit)} per satuan
+                <input type="number" required min={0} max={g.max ?? g.qty} name={"goods"+i} defaultValue={g.qty}/></label>)}
+              <label>Tunai
+                <input type="number" required min={0} max={max} name="cash" defaultValue={offer.cash}/>
+                <small>{ceiling ? "Barang dan tunai paling banyak "+rp(ceiling)+", yaitu 1,5 kali nilai promosi. " : ""}
+                  Persetujuan sebelumnya akan dihapus.</small></label>
+            </>}
             <label>{mode==="tolak"?"Alasan penolakan":"Alasan perubahan"}
               <input name="note" required maxLength={240} pattern=".*\S.*"/></label>
           </>}
@@ -96,7 +114,7 @@ function Decisions({item,role,pending,act}:Props) {
       </form> : <div className={s.buttons}>
         {item.approvals.includes(role)?<span>Menunggu pihak lain.</span>:
           <button className={s.dark} onClick={()=>setMode("setuju")}>Setujui v{item.version}</button>}
-        {max>100000 && <button onClick={()=>setMode("revisi")}>Tawar ulang</button>}
+        <button onClick={()=>setMode("revisi")}>Tawar ulang</button>
         <button className={s.reject} onClick={()=>setMode("tolak")}>Tolak</button>
       </div>}
     </fieldset>}
@@ -126,8 +144,7 @@ export default function Deal(props:Props) {
           <p>Cocok untuk {[...p.hits,...p.audience_hits].join(", ")}</p>
           <dl><dt>Barter</dt><dd>{p.barter}</dd><dt>Imbalan</dt><dd>{p.return_for}</dd></dl>
           {p.value && <Valuation value={p.value} cash={p.cash}/>}
-          <div className={s.total}><span>Tunai maksimal<small>{p.gap>0 ? rp(p.gap)+" di bawah target" : "Sesuai target"}</small></span>
-            <strong>{rp(p.cash)}<small>{rp(p.per_person)} per peserta</small></strong></div>
+          <Total label="Perkiraan sebelum tawar-menawar" offer={p}/>
           <button className={s.dark} disabled={pending} onClick={()=>act({action:"pilih",partner_id:p.id})}>
             {pending?"Agen sedang berunding…":"Rundingkan dengan mitra"}</button>
         </article>)}
@@ -140,7 +157,7 @@ export default function Deal(props:Props) {
           <p>{item.status==="terbit"?"Kesepakatan":"Draf"}{demo?" uji coba":""} v{item.version}, nomor {item.id.slice(0,8).toUpperCase()}. {labels[item.status]}.</p>
           <dl><dt>Barter</dt><dd>{o.barter}</dd><dt>Imbalan</dt><dd>{o.return_for}</dd></dl>
           {o.value && <Valuation value={o.value} cash={o.cash}/>}
-          <div className={s.total}><span>Dana tunai</span><strong>{rp(o.cash)}<small>{rp(o.per_person)} per peserta</small></strong></div>
+          <Total label="Nilai dukungan UMKM" offer={o}/>
           {item.status==="ditolak"?<p>Alasannya ada di Jejak aktivitas.</p>:
             <Decisions {...props} key={item.rev}/>}
         </article>
@@ -171,6 +188,7 @@ export default function Deal(props:Props) {
         <h3>{steps[entry.action] || entry.action}</h3>
         <p>{entry.summary}</p>
         <time dateTime={entry.at}>{time(entry.at)}</time>
+        {tools.includes(entry.action) && <code>{entry.action}</code>}
       </li>)}</ol>
     </aside>
   </div>;

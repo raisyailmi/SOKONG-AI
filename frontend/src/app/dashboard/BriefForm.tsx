@@ -67,6 +67,7 @@ export default function BriefForm({start,ai,pending,search}:Props) {
       <input id="target" type="range" min="100000" max="500000" step="25000"
         disabled={pending} value={value.target} onChange={e=>change({target:e.target.valueAsNumber})}/>
       <div className={s.row}><small>Rp100.000</small><small>Rp500.000</small></div>
+      <p>Barang didahulukan. Tunai hanya diminta selama masih sebanding dengan nilai promosimu.</p>
       {ai && <label className={s.toggle}><input type="checkbox" checked={value.use_ai} disabled={pending}
         onChange={e=>change({use_ai:e.target.checked})}/>Gunakan Gemini</label>}
       <p>{value.use_ai ? "Isian dikirim ke Gemini. Jangan masukkan data pribadi." : "Memakai aturan lokal, tanpa Gemini."}</p>

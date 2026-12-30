@@ -17,8 +17,8 @@ export type Brief = {
 };
 export type Value = {
   exposure: Partial<Record<Facility, number>>; exposure_total: number;
-  goods: {item: string; qty: number; unit: number; amount: number}[];
-  barter_total: number; support_total: number; ratio: number;
+  goods: {item: string; qty: number; unit: number; amount: number; max?: number}[];
+  barter_total: number; support_total: number; ratio: number; ceiling?: number;
 };
 export type Group = { id: string; index: number; total: number; name: string; goal: string };
 export type Offer = {
@@ -27,7 +27,7 @@ export type Offer = {
   value?: Value;
 };
 export type Turn = {
-  by: Role; action: "usul" | "terima" | "mundur"; cash: number | null;
+  by: Role; action: "usul" | "terima" | "mundur"; cash: number | null; terms?: string;
   facilities: Facility[]; message: string;
 };
 export type Talk = { partner: string; agreed: boolean; mode: string; note?: string | null; turns: Turn[] };
@@ -42,7 +42,7 @@ export type Decision =
   | {action: "pilih"; partner_id: string}
   | {action: "setuju"}
   | {action: "tolak"; note: string}
-  | {action: "revisi"; cash: number; note: string}
+  | {action: "revisi"; cash: number; goods?: number[]; note: string}
   | {action: "bukti"; index: number; link: string};
 
 export const rp = (n: number) => "Rp" + n.toLocaleString("id-ID");

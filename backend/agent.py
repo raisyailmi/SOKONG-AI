@@ -11,9 +11,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 if __package__:
-    from .valuation import exposure, valuate
+    from .valuation import exposure, fair_terms, limit, wanted, with_terms
 else:
-    from valuation import exposure, valuate
+    from valuation import exposure, fair_terms, limit, wanted, with_terms
 
 Facility = Literal["stan", "mc", "logo", "sosial", "distribusi", "presentasi", "banner"]
 
@@ -104,17 +104,18 @@ def search_partners(brief, catalog, keywords):
 
 def negotiate(brief, candidates, ids):
     # Kebijakan simulasi UMKM: tidak boleh menjanjikan lebih dari batas profil.
-    # Hanya mitra manusia yang bisa menerima usulan. Nilai produk tidak ditebak.
+    # Hanya mitra manusia yang bisa menerima usulan. Paket awal memakai promosi wajib saja.
     if not ids or len(ids) != len(set(ids)) or not set(ids) <= {p["id"] for p in candidates}:
         raise ValueError("Daftar mitra tidak cocok")
     offers = []
     for p in candidates:
         if p["id"] not in ids:
             continue
-        cash = min(p["cap"], brief.target)
-        offer = {**p, "cash": cash, "per_person": round(cash / brief.people),
-                 "gap": brief.target - cash}
-        offers.append({**offer, "value": valuate(brief.people, offer)})
+        ask = wanted(brief.goal, p["id"])
+        goods, cash = fair_terms(brief.people, p["id"], p["needs"], ask,
+                                 min(brief.target, limit(p["cap"], p["needs"], p["needs"])))
+        offers.append(with_terms({"people": brief.people, "target": brief.target},
+                                 {**p, "ask": ask}, p["needs"], goods, cash))
     return offers
 
 
@@ -239,7 +240,7 @@ def run_plan(brief, catalog, plan, planner=None):
         remaining = [p for p in remaining if p["id"] not in params]
         offers.extend(batch)
         names = ", ".join(p["name"] for p in batch)
-        trace(plan, "negotiate", f"{names}. {sum(p['gap'] > 0 for p in batch)} dari {len(batch)} di bawah target.")
+        trace(plan, "negotiate", f"{names}. Dukungan disusun paling banyak 1,5 kali nilai promosi.")
     options = prepare_draft(offers, pick)
     trace(plan, "prepare_draft", f"Rekomendasi pertama: {options[0]['name']}. Menunggu pilihan panitia.")
     return options

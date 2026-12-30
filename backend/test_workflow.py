@@ -11,9 +11,9 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from main import app, DATA_UMKM
 from agent import Brief, generate, make_case
-from negotiation import limit, negotiate_deal
+from negotiation import negotiate_deal
 from packages import check_split, split_rules
-from valuation import BARTER, exposure
+from valuation import BARTER, ceiling, exposure, fair_terms, limit, wanted
 
 ADMIN = "a" * 28
 KEYS = {p["id"]: p["id"] + "b" * 24 for p in DATA_UMKM}
@@ -55,7 +55,7 @@ class Flow(unittest.TestCase):
         return r.json()
 
     def choose(self):
-        case = self.create(goal="20 gelas kopi")
+        case = self.create(goal="20 gelas kopi", people=100)
         self.assertEqual(case["options"][0]["id"], "umkm-01")
         return self.act(case, "pilih", partner_id="umkm-01")
 
@@ -64,7 +64,9 @@ class Flow(unittest.TestCase):
         for p, query in zip(DATA_UMKM, "kopi spanduk ayam laundry coworking kaos teh dokumentasi roti rambut motor kacamata pulpen salad proyektor".split(), strict=True):
             plan = self.create(goal="Butuh " + query, facilities=available, target=500000)
             self.assertEqual(plan["options"][0]["id"], p["id"])
-            self.assertEqual(plan["options"][0]["cash"], p["anggaran_tunai_maks"])
+            self.assertLessEqual(plan["options"][0]["cash"], p["anggaran_tunai_maks"])
+            value = plan["options"][0]["value"]
+            self.assertLessEqual(value["support_total"], value["ceiling"])
 
     def test_provisioned_merchants_and_local_isolation(self):
         with patch.dict(os.environ, {"SOKONG_UMKM_KEYS": json.dumps({"umkm-01":KEYS["umkm-01"]})}):
@@ -103,7 +105,7 @@ class Flow(unittest.TestCase):
         approved = self.act(first, "setuju")
         self.assertEqual(approved["status"], "menunggu")
         self.act(approved, "setuju", status=409)
-        revision = self.act(approved, "revisi", key, cash=200000, note="Anggaran akhir")
+        revision = self.act(approved, "revisi", key, cash=0, goods=[10, 0], note="Stok akhir")
         self.assertEqual(revision["approvals"], [])
         self.assertEqual(revision["version"], 2)
         self.act(approved, "setuju", key, status=409)
@@ -111,7 +113,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(one["status"], "menunggu")
         done = self.act(one, "setuju")
         self.assertEqual(done["status"], "terbit")
-        self.assertEqual(done["offer"]["per_person"], 1000)
+        self.assertEqual(done["offer"]["barter"], "10 Cup kopi (dari 20)")
         self.assertEqual(len(done["evidence"]), len(first["offer"]["needs"]))
         self.act(one, "setuju", status=409)
         self.act(done, "tolak", note="Terlambat",status=409)
@@ -126,23 +128,54 @@ class Flow(unittest.TestCase):
         turns = case["talk"]["turns"]
         self.assertEqual([t["by"] for t in turns], ["panitia", "mitra", "panitia", "mitra", "panitia"])
         self.assertEqual(turns[-1]["action"], "terima")
-        # Promosi tambahan menaikkan dana dari 70% ke 85% batas Rp300.000.
-        self.assertEqual([turns[1]["cash"], turns[3]["cash"]], [210000, 255000])
-        self.assertEqual(case["offer"]["cash"], 255000)
-        self.assertEqual(case["offer"]["needs"], ["stan", "mc", "distribusi"])
+        # Stan dan MC untuk 100 peserta bernilai Rp74.000, jadi mitra memberi paling banyak Rp111.000.
+        self.assertEqual([t["goods"][0] for t in turns], [20, 11, 20, 18, 18])
+        # 20 cup tidak terjangkau, sehingga semua promosi tambahan ditawarkan dan tunai tidak diminta.
+        self.assertEqual({t["cash"] for t in turns}, {0})
+        self.assertEqual(set(case["offer"]["needs"]), {"stan", "mc", "logo", "sosial", "distribusi"})
         self.assertIn("brosur", case["offer"]["return_for"])
         self.assertEqual(case["approvals"], [])
+
+    def test_cash_only_when_fair(self):
+        # Kasus dari dashboard: promosi Rp98.000 tidak boleh lagi dibalas Rp850.000.
+        goods, cash = fair_terms(200, "umkm-03", ["mc", "distribusi"], [40], 175000)
+        self.assertEqual((goods, cash), ([9], 0))
+        # Dua spanduk bernilai di bawah promosinya, jadi sisa ruang boleh berupa tunai.
+        self.assertEqual(fair_terms(500, "umkm-02", ["logo", "sosial"], [2, 0], 105000), ([2, 0], 80000))
+        deal = self.act(self.create(goal="cetak 2 spanduk", people=500), "pilih", partner_id="umkm-02")
+        self.assertEqual(deal["offer"]["goods"], [2, 0])
+        self.assertGreater(deal["offer"]["cash"], 80000)
+
+    def test_wanted(self):
+        self.assertEqual(wanted("40 kotak nasi untuk konsumsi", "umkm-03"), [40])
+        self.assertEqual(wanted("25 nasi", "umkm-03"), [25])
+        self.assertEqual(wanted("900 nasi", "umkm-03"), [40])
+        self.assertEqual(wanted("cetak 3 spanduk", "umkm-02"), [3, 0])
+        self.assertEqual(wanted("cetak", "umkm-02"), [3, 100])
+        self.assertEqual(wanted("20 gelas kopi", "umkm-01"), [20, 0])
+        self.assertEqual(wanted("20 voucher hadiah", "umkm-04"), [20])
+        self.assertEqual(wanted("konsumsi untuk 10 panitia", "umkm-03"), [40])
+
+    def test_human_revision_stays_fair(self):
+        case = self.choose()
+        self.assertEqual(case["offer"]["value"]["ceiling"], 189000)
+        self.act(case, "revisi", cash=0, goods=[19, 0], note="Naik", status=422)
+        self.act(case, "revisi", cash=0, goods=[0, 0], note="Kosong", status=422)
+        self.act(case, "revisi", cash=0, goods=[21, 0], note="Stok", status=422)
+        self.act(case, "revisi", cash=0, goods=[18], note="Panjang", status=422)
+        self.act(case, "revisi", cash=0, goods=[18, 0], note="Sama", status=422)
+        swapped = self.act(case, "revisi", cash=100000, goods=[8, 0], note="Sebagian tunai")
+        self.assertEqual(swapped["offer"]["value"]["support_total"], 180000)
 
     def test_valuation(self):
         self.assertEqual(exposure(500, ["mc", "distribusi"]), {"mc": 120000, "distribusi": 125000})
         self.assertEqual(set(BARTER), {p["id"] for p in DATA_UMKM})
         case = self.choose()
         value = case["offer"]["value"]
-        self.assertEqual(value["barter_total"], 450000)
-        self.assertEqual(value["support_total"], case["offer"]["cash"] + 450000)
+        self.assertEqual((value["barter_total"], value["support_total"]), (180000, 180000))
         self.assertEqual(set(value["exposure"]), set(case["offer"]["needs"]))
-        revised = self.act(case, "revisi", cash=200000, note="Turun")
-        self.assertEqual(revised["offer"]["value"]["support_total"], 650000)
+        revised = self.act(case, "revisi", cash=0, goods=[5, 0], note="Turun")
+        self.assertEqual(revised["offer"]["value"]["support_total"], 50000)
 
     def test_split_rules(self):
         self.assertEqual(split_rules("40 kotak nasi untuk konsumsi panitia, cetak 2 spanduk dan 10 hadiah doorprize"),
@@ -182,7 +215,7 @@ class Flow(unittest.TestCase):
     def scripted(self, *moves):
         """Menjalankan negosiasi dengan jawaban model tiruan, lalu mengembalikan hasil dan isi permintaan."""
         from google.genai import types
-        option = self.create(goal="20 gelas kopi")["options"][0]
+        option = self.create(goal="20 gelas kopi", people=100)["options"][0]
         seen, answers = [], iter(moves)
         def respond(**kw):
             seen.append(json.loads(kw["contents"]))
@@ -191,31 +224,27 @@ class Flow(unittest.TestCase):
                 types.Candidate(content=types.Content(role="model", parts=[part]))])
         with patch.dict(os.environ, {"GEMINI_API_KEY": "fake"}), patch("google.genai.Client") as mock:
             mock.return_value.models.generate_content.side_effect = respond
-            return negotiate_deal(Brief(**brief(use_ai=True)), option), seen
+            return negotiate_deal(Brief(**brief(use_ai=True, people=100)), option), seen
 
     def test_two_way_gemini(self):
-        base = ["stan", "mc"]
-        talk, seen = self.scripted(
-            {"action": "usul", "cash": 350000, "facilities": base},
-            {"action": "usul", "cash": 300000, "facilities": base},   # Di atas batas, harus diperbaiki.
-            {"action": "usul", "cash": 200000, "facilities": base},
-            {"action": "terima"})
+        def offer(cups, cash=0, facilities=("stan", "mc")):
+            return {"action": "usul", "cash": cash, "jumlah_1": cups, "facilities": list(facilities)}
+        talk, seen = self.scripted(offer(20), offer(15), offer(11), {"action": "terima"})  # 15 di atas batas.
         self.assertNotEqual(talk["mode"], "aturan")
         self.assertTrue(talk["agreed"])
-        self.assertEqual(talk["turns"][-1]["cash"], 200000)
+        self.assertEqual(talk["turns"][-1]["goods"], [11, 0])
         self.assertIn("usulan_sebelumnya_ditolak_sistem", seen[2])
-        self.assertNotIn("batas_tunai", json.dumps(seen[0]))
+        self.assertNotIn("dukungan_terbesar", json.dumps(seen[0]))
         self.assertNotIn("target_tunai", json.dumps(seen[1]))
-        talk, _ = self.scripted({"action": "usul", "cash": 350000, "facilities": base}, {"action": "mundur"})
+        talk, _ = self.scripted(offer(20), {"action": "mundur"})
         self.assertFalse(talk["agreed"])
-        # Panitia tidak boleh membuka di bawah targetnya sendiri.
-        talk, seen = self.scripted({"action": "usul", "cash": 150000, "facilities": base},
-            {"action": "usul", "cash": 350000, "facilities": base}, {"action": "mundur"})
-        self.assertEqual(talk["turns"][0]["cash"], 350000)
+        # Pembuka harus sesuai kebutuhan, dan tunai ditolak bila barang sudah melebihi nilai promosi.
+        talk, _ = self.scripted(offer(5), offer(20), {"action": "mundur"})
+        self.assertEqual(talk["turns"][0]["goods"], [20, 0])
         # Dua usulan tidak sah berturut-turut mengulang seluruh negosiasi dengan aturan.
-        bad = {"action": "usul", "cash": 350000, "facilities": ["stan", "mc", "banner"]}
-        talk, _ = self.scripted(bad, bad)
-        self.assertEqual(talk["mode"], "aturan")
+        for bad in (offer(20, 350000), offer(20, facilities=("stan", "mc", "banner"))):
+            talk, _ = self.scripted(bad, bad)
+            self.assertEqual(talk["mode"], "aturan")
 
     def test_busy_server_retried_once(self):
         from google.genai.errors import ClientError, ServerError
@@ -236,7 +265,7 @@ class Flow(unittest.TestCase):
     def test_no_deal_keeps_options(self):
         case = self.create(goal="20 gelas kopi")
         failed = {"partner": "Kopi", "agreed": False, "mode": "aturan", "turns": [
-            {"by": "mitra", "action": "mundur", "cash": None, "facilities": [], "message": "Maaf"}]}
+            {"by": "mitra", "action": "mundur", "cash": None, "goods": [], "terms": "", "facilities": [], "message": "Maaf"}]}
         with patch("workflow.negotiate_deal", return_value=failed):
             stuck = self.act(case, "pilih", partner_id="umkm-01")
         self.assertEqual((stuck["status"], stuck["offer"]), ("pilihan", None))
@@ -250,7 +279,8 @@ class Flow(unittest.TestCase):
             offer = self.act(case, "pilih", partner_id=p["id"])["offer"]
             needs = case["options"][0]["needs"]
             self.assertLessEqual(offer["cash"], limit(p["anggaran_tunai_maks"], needs, offer["needs"]))
-            self.assertLessEqual(offer["cash"], p["anggaran_tunai_maks"])
+            self.assertLessEqual(offer["value"]["support_total"], ceiling(200, offer["needs"]))
+            self.assertGreater(offer["value"]["support_total"], 0)
 
     def test_concurrent_approval(self):
         case = self.act(self.choose(),"setuju")

@@ -13,14 +13,14 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 if __package__:
     from .agent import Brief, EVIDENCE, trace
-    from .negotiation import LABELS, negotiate_deal, rp
+    from .negotiation import LABELS, describe, negotiate_deal
     from .packages import make_cases
-    from .valuation import valuate
+    from .valuation import BARTER, ceiling, with_terms
 else:
     from agent import Brief, EVIDENCE, trace
-    from negotiation import LABELS, negotiate_deal, rp
+    from negotiation import LABELS, describe, negotiate_deal
     from packages import make_cases
-    from valuation import valuate
+    from valuation import BARTER, ceiling, with_terms
 
 
 class Action(BaseModel):
@@ -28,7 +28,8 @@ class Action(BaseModel):
     rev: int = Field(strict=True, ge=1)
     action: Literal["pilih", "setuju", "tolak", "revisi", "bukti"]
     partner_id: str | None = None
-    cash: int | None = Field(default=None, strict=True, ge=100000, le=500000)
+    cash: int | None = Field(default=None, strict=True, ge=0, le=500000)
+    goods: list[int] | None = Field(default=None, max_length=5)
     note: str = Field(default="", max_length=240)
     index: int | None = Field(default=None, strict=True, ge=0)
     link: HttpUrl | None = None
@@ -136,12 +137,9 @@ def apply_action(case, cmd, user, talk=None):
         if talk["agreed"]:
             extras = [LABELS[f] for f in end["facilities"] if f not in pick["needs"]]
             case.update(version=1, status="menunggu", offer={
-                **pick, "cash": end["cash"], "needs": end["facilities"],
-                "per_person": round(end["cash"] / case["brief"]["people"]),
-                "gap": case["brief"]["target"] - end["cash"],
+                **with_terms(case["brief"], pick, end["facilities"], end["goods"], end["cash"]),
                 "return_for": pick["return_for"] + (", ditambah " + ", ".join(extras) if extras else "")})
-            case["offer"]["value"] = valuate(case["brief"]["people"], case["offer"])
-            trace(case, "runding", f"Agen panitia dan agen {pick['name']} sepakat {rp(end['cash'])} "
+            trace(case, "runding", f"Agen panitia dan agen {pick['name']} sepakat {end['terms']} "
                   f"setelah {len(talk['turns'])} giliran.")
             trace(case, action, f"Draf v1 untuk {pick['name']} menunggu persetujuan kedua pihak.")
         else:
@@ -163,15 +161,20 @@ def apply_action(case, cmd, user, talk=None):
             case.update(status="ditolak", approvals=[])
             trace(case, action, f"{role.capitalize()} menolak v{version}: {cmd.note}")
         elif action == "revisi":
-            require(cmd.cash and cmd.cash <= min(offer["cap"], case["brief"]["target"]),
+            require(cmd.cash is not None and cmd.cash <= min(offer["cap"], case["brief"]["target"]),
                     "Jumlah melewati batas tunai.", 422)
-            require(cmd.note and cmd.cash != offer["cash"], "Ubah nilai dan tulis alasan.", 422)
-            old = offer["cash"]
-            offer.update(cash=cmd.cash, per_person=round(cmd.cash / case["brief"]["people"]),
-                         gap=case["brief"]["target"] - cmd.cash)
-            offer["value"] = valuate(case["brief"]["people"], offer)
-            case.update(approvals=[], version=version + 1)
-            amounts = f"Rp{old:,} ke Rp{cmd.cash:,}".replace(",", ".")
+            stock = [qty for _, qty, _ in BARTER.get(offer["id"], [])]
+            before = offer.get("goods") or stock
+            goods = before if cmd.goods is None else cmd.goods
+            require(len(goods) == len(stock) and all(0 <= q <= top for q, top in zip(goods, stock)),
+                    "Jumlah barang melewati persediaan mitra.", 422)
+            require(cmd.note and (cmd.cash, goods) != (offer["cash"], before), "Ubah nilai dan tulis alasan.", 422)
+            require(cmd.cash or any(goods), "Isi barang atau tunai.", 422)
+            revised = with_terms(case["brief"], offer, offer["needs"], goods, cmd.cash)
+            require(revised["value"]["support_total"] <= ceiling(case["brief"]["people"], offer["needs"]),
+                    "Dukungan UMKM melewati 1,5 kali nilai promosi. Kurangi barang atau tunai.", 422)
+            amounts = f"{describe(offer, before, offer['cash'])} menjadi {describe(offer, goods, cmd.cash)}"
+            case.update(offer=revised, approvals=[], version=version + 1)
             trace(case, action, f"{role.capitalize()} mengusulkan v{version+1}, "
                   f"{amounts}. Persetujuan diulang. {cmd.note}")
         elif action == "setuju":

@@ -10,6 +10,7 @@ Contoh kerja untuk Tech League GDGoC IPB. Gunakan data fiktif. Penerbitan di apl
 - `/dashboard` memuat formulir acara, target Rp100.000 sampai Rp500.000, rekomendasi hingga tiga mitra, riwayat dan peran terpisah.
 - Kebutuhan dipecah menjadi maksimal tiga paket mikro, misalnya konsumsi dan percetakan. Target Rp100.000 sampai Rp500.000 berlaku per paket. Tiap paket punya mitra, negosiasi, persetujuan, dan bukti sendiri.
 - Valuasi membandingkan perkiraan nilai promosi (peserta × jangkauan × nilai kontak) dengan tunai dan barter. Semua tarifnya asumsi simulasi di `backend/valuation.py`. Ganti dengan hasil survei tim.
+- Dukungan UMKM (tunai dan barter) dibatasi paling banyak 1,5 kali nilai promosi yang diterimanya. Agen mendahulukan barang, meminta tunai hanya bila nilai barang belum melebihi nilai promosi, dan menambah promosi atau mengurangi jumlah barang supaya seimbang. Batas ini juga berlaku saat manusia menawar ulang.
 - Panitia memilih satu mitra per paket. Kedua pihak boleh menolak, mengubah nominal dalam batas paket, atau menyetujui. Revisi membatalkan semua suara versi lama.
 - Setelah kedua persetujuan, aplikasi mengunci syarat, membuka cetak PDF dan membuat daftar bukti menurut promosi. Panitia menambahkan tautan HTTPS. Mitra dapat membukanya. Sistem tidak memeriksa isi tautan.
 - `/dashboard/katalog` adalah latihan mandiri dari versi awal. Centang dan hasil cetaknya tidak dapat menerbitkan kesepakatan. Formulir agen bisa mengimpor hingga 800 karakter dari berkas TXT. Salin ringkasan PDF atau Word secara manual.
@@ -43,10 +44,10 @@ Buka [ruang sponsor](http://localhost:3000/dashboard) dan [dokumentasi FastAPI](
 ## Skenario latihan dua menit
 
 1. Gunakan contoh festival dengan 200 peserta, target Rp300.000, kebutuhan konsumsi dan fasilitas MC serta pembagian brosur. Biarkan Gemini nonaktif untuk mengikuti contoh ini persis.
-2. Cari paket. Baca hasil penyaringan dan jejak tindakan. Pilih Ayam Geprek Juara Kos. Batas atasnya Rp250.000. Klik **Rundingkan dengan mitra**. Agen panitia menambah satu promosi dan kedua agen sepakat di Rp210.000. Nilai per peserta tidak mencakup 40 kotak makan.
+2. Cari paket. Baca hasil penyaringan dan jejak tindakan. Pilih Ayam Geprek Juara Kos. Paket awalnya 9 box nasi karena promosi wajib hanya bernilai Rp98.000. Klik **Rundingkan dengan mitra**. Agen panitia menambah logo dan media sosial, lalu kedua agen sepakat di 15 box nasi senilai Rp225.000.
 3. Baca percakapan tawar-menawar, lalu setujui sebagai panitia. Pastikan status masih menunggu dan belum muncul tombol cetak.
-4. Pilih **Buka sebagai UMKM**. Tawar ulang menjadi Rp200.000 dan tulis alasan. Kedua suara kembali kosong. Setujui v2 sebagai UMKM, pindah ke panitia dan setujui v2 yang sama.
-5. Periksa nominal Rp1.000 per peserta, tiga bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
+4. Pilih **Buka sebagai UMKM**. Tawar ulang menjadi 12 box dan tulis alasan. Kedua suara kembali kosong. Setujui v2 sebagai UMKM, pindah ke panitia dan setujui v2 yang sama.
+5. Periksa jumlah 12 box, empat bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
 6. Buat pencarian lain untuk kopi tanpa stan. Hasil menjelaskan fasilitas yang kurang. Aktifkan stan dan MC, lalu cari lagi. Untuk mencoba penolakan, gunakan draf baru.
 
 ## Teknologi dan arsitektur
@@ -71,7 +72,7 @@ Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berk
 Mulailah dari `make_case`, lalu ikuti `run_plan`. Ada satu agen Gemini dengan alat terbatas. Cabang lokal menjalankan aturan deterministik dan selalu berlabel simulasi.
 
 1. `search_partners` mencari irisan istilah produk. Istilah katalog eksplisit pada kebutuhan diprioritaskan sebelum sinonim model. Fasilitas wajib yang tidak tersedia menggugurkan calon. Urutan awal memakai banyaknya kecocokan produk, lalu audiens, lalu dana yang tersedia. Pencocokan belum memperhitungkan jarak atau menjamin stok. Periksa jumlah dan syarat di kartu sebelum memilih.
-2. `negotiate` menghitung penawaran simulasi sesuai profil mitra. Rumus tunai adalah nilai terkecil dari target dan batas mitra. Selisih terhadap target ditampilkan. Produk, voucer, dan jasa tidak diberi nilai rupiah rekaan.
+2. `negotiate` menghitung penawaran simulasi sesuai profil mitra. Barang dan tunai disusun sampai batas 1,5 kali nilai promosi wajib. Harga barang dan nilai promosi memakai asumsi di `backend/valuation.py`.
 3. Saat Gemini diaktifkan, hasil alat dikirim kembali sebagai respons fungsi. Model memilih kandidat untuk diuji. Jika ada kandidat tersisa, model dapat meminta perhitungan lain atau memanggil `prepare_draft` untuk menentukan rekomendasi utama. Setiap putaran harus mengurangi kandidat atau selesai. Maksimal lima permintaan model dengan batas waktu sembilan detik per permintaan. Respons tak valid atau gangguan model memicu pengulangan dengan aturan lokal yang tercatat di log.
 4. Model tidak memiliki alat persetujuan. `POST /api/agen/kasus` menyimpan hasil pencarian berdasarkan UUID permintaan. `GET /api/agen/kasus` memuat maksimal 50 hasil terbaru sesuai peran. `POST /api/agen/kasus/{id}` memproses pilihan, keputusan atau bukti.
 5. `version` adalah versi isi penawaran. `rev` adalah nomor setiap perubahan rekaman. Dua tab yang mengirim nomor perubahan sama tidak bisa menimpa satu sama lain karena operasi pembaruan database mensyaratkan nomor yang masih berlaku. Konflik menghasilkan HTTP 409. Muat ulang, periksa versi, lalu putuskan lagi.
