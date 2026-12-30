@@ -469,9 +469,8 @@ export default function SokongPage() {
               <span className="font-bold text-orange-600 bg-orange-50 px-3 py-1 rounded-full">
                 {mitraTerpilih.kecocokan || "94% Cocok"}
               </span>
-              <span className="font-mono text-slate-400">
-                SKG-2027-{String(indeksMitra).padStart(2, "0")}
-              </span>
+              <span className="font-mono text-slate-400"></span>
+              SKG-2027-{mitraTerpilih.id.replace("umkm-", "")}
             </div>
 
             <div>
