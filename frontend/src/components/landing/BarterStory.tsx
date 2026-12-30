@@ -224,6 +224,19 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                         const file = e.target.files?.[0];
                         if (file) {
                           setProposalFileName(file.name);
+                          if (
+                            file.type === "text/plain" ||
+                            file.name.endsWith(".txt")
+                          ) {
+                            const reader = new FileReader();
+                            reader.onload = (ev) => {
+                              const text = String(
+                                ev.target?.result || "",
+                              ).slice(0, 800);
+                              if (text.trim()) setProposalDraft(text.trim());
+                            };
+                            reader.readAsText(file);
+                          }
                         }
                       }}
                     />
@@ -393,109 +406,112 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
       </section>
 
       {/* Lembar Surat Resmi Khusus Mode Cetak PDF (1 Halaman Bersih) */}
-      <div id="surat-cetak-resmi" className="hidden print:block">
-        <div className="mx-auto max-w-2xl border-2 border-slate-900 p-10 font-sans text-slate-900">
-          <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
-            <div>
-              <p className="text-xs font-bold tracking-widest uppercase text-slate-500">
-                Sokong · Platform Kemitraan Acara Kampus
-              </p>
-              <h1 className="mt-1 text-xl font-extrabold uppercase tracking-tight">
-                Surat Kesepakatan Kerja Sama Sponsorship
-              </h1>
+      {count === 3 && (
+        <div id="surat-cetak-resmi" className="hidden print:block">
+          <div className="mx-auto max-w-2xl border-2 border-slate-900 p-10 font-sans text-slate-900">
+            <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+              <div>
+                <p className="text-xs font-bold tracking-widest uppercase text-slate-500">
+                  Sokong · Platform Kemitraan Acara Kampus
+                </p>
+                <h1 className="mt-1 text-xl font-extrabold uppercase tracking-tight">
+                  Surat Kesepakatan Kerja Sama Sponsorship
+                </h1>
+              </div>
+              <span className="border border-slate-900 px-3 py-1 font-mono text-xs font-bold">
+                NO: SKG-2027-{sponsor.id}
+              </span>
             </div>
-            <span className="border border-slate-900 px-3 py-1 font-mono text-xs font-bold">
-              NO: SKG-2027-{sponsor.id}
-            </span>
+
+            <p className="mt-6 text-sm leading-relaxed">
+              Pada hari ini, telah disepakati kerja sama dukungan kegiatan
+              kemahasiswaan antara kedua belah pihak dengan rincian sebagai
+              berikut:
+            </p>
+
+            <table className="mt-5 w-full border-collapse text-sm">
+              <tbody>
+                <tr className="border-b border-slate-300">
+                  <td className="w-44 py-2.5 font-semibold text-slate-600">
+                    Nama Acara
+                  </td>
+                  <td className="py-2.5 font-bold">{eventName}</td>
+                </tr>
+                <tr className="border-b border-slate-300">
+                  <td className="py-2.5 font-semibold text-slate-600">
+                    Estimasi Peserta
+                  </td>
+                  <td className="py-2.5">{rupiah.format(people)} orang</td>
+                </tr>
+                <tr className="border-b border-slate-300">
+                  <td className="py-2.5 font-semibold text-slate-600">
+                    Pihak I (Panitia)
+                  </td>
+                  <td className="py-2.5">Panitia Pelaksana {eventName}</td>
+                </tr>
+                <tr className="border-b border-slate-300">
+                  <td className="py-2.5 font-semibold text-slate-600">
+                    Pihak II (Mitra UMKM)
+                  </td>
+                  <td className="py-2.5 font-bold">{sponsor.name}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="mt-6 space-y-4 text-sm">
+              <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Pasal 1 · Kewajiban Mitra Sponsor (Pihak II)
+                </p>
+                <p className="mt-1.5 leading-relaxed">
+                  Memberikan dukungan dana tunai sebesar{" "}
+                  <strong>Rp{sponsor.amount}</strong> (setara Rp{perHead}
+                  /peserta) serta dukungan barter berupa{" "}
+                  <strong>{sponsor.barter}</strong> paling lambat H-2 sebelum
+                  pelaksanaan acara.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Pasal 2 · Hak Promosi & Fasilitas (Kewajiban Pihak I)
+                </p>
+                <p className="mt-1.5 leading-relaxed">
+                  Panitia pelaksana wajib menyediakan fasilitas promosi dan
+                  publikasi berupa: <strong>{sponsor.benefit}</strong> selama
+                  rangkaian acara berlangsung.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-10 grid grid-cols-2 gap-8 text-center text-sm">
+              <div>
+                <p className="font-semibold">Pihak Pertama,</p>
+                <p className="text-xs text-slate-500">Ketua Pelaksana Acara</p>
+                <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
+                <p className="mt-1 text-xs font-medium">
+                  ( ........................................ )
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold">Pihak Kedua,</p>
+                <p className="text-xs text-slate-500">
+                  Perwakilan {sponsor.name}
+                </p>
+                <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
+                <p className="mt-1 text-xs font-medium">
+                  ( ........................................ )
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-8 border-t border-slate-200 pt-3 text-center font-mono text-[10px] text-slate-400">
+              Dokumen ini disusun otomatis melalui Sokong · Diverifikasi 3/3
+              poin kesiapan panitia
+            </p>
           </div>
-
-          <p className="mt-6 text-sm leading-relaxed">
-            Pada hari ini, telah disepakati kerja sama dukungan kegiatan
-            kemahasiswaan antara kedua belah pihak dengan rincian sebagai
-            berikut:
-          </p>
-
-          <table className="mt-5 w-full border-collapse text-sm">
-            <tbody>
-              <tr className="border-b border-slate-300">
-                <td className="w-44 py-2.5 font-semibold text-slate-600">
-                  Nama Acara
-                </td>
-                <td className="py-2.5 font-bold">{eventName}</td>
-              </tr>
-              <tr className="border-b border-slate-300">
-                <td className="py-2.5 font-semibold text-slate-600">
-                  Estimasi Peserta
-                </td>
-                <td className="py-2.5">{rupiah.format(people)} orang</td>
-              </tr>
-              <tr className="border-b border-slate-300">
-                <td className="py-2.5 font-semibold text-slate-600">
-                  Pihak I (Panitia)
-                </td>
-                <td className="py-2.5">Panitia Pelaksana {eventName}</td>
-              </tr>
-              <tr className="border-b border-slate-300">
-                <td className="py-2.5 font-semibold text-slate-600">
-                  Pihak II (Mitra UMKM)
-                </td>
-                <td className="py-2.5 font-bold">{sponsor.name}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div className="mt-6 space-y-4 text-sm">
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Pasal 1 · Kewajiban Mitra Sponsor (Pihak II)
-              </p>
-              <p className="mt-1.5 leading-relaxed">
-                Memberikan dukungan dana tunai sebesar{" "}
-                <strong>Rp{sponsor.amount}</strong> (setara Rp{perHead}/peserta)
-                serta dukungan barter berupa <strong>{sponsor.barter}</strong>{" "}
-                paling lambat H-2 sebelum pelaksanaan acara.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Pasal 2 · Hak Promosi & Fasilitas (Kewajiban Pihak I)
-              </p>
-              <p className="mt-1.5 leading-relaxed">
-                Panitia pelaksana wajib menyediakan fasilitas promosi dan
-                publikasi berupa: <strong>{sponsor.benefit}</strong> selama
-                rangkaian acara berlangsung.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-2 gap-8 text-center text-sm">
-            <div>
-              <p className="font-semibold">Pihak Pertama,</p>
-              <p className="text-xs text-slate-500">Ketua Pelaksana Acara</p>
-              <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
-              <p className="mt-1 text-xs font-medium">
-                ( ........................................ )
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold">Pihak Kedua,</p>
-              <p className="text-xs text-slate-500">
-                Perwakilan {sponsor.name}
-              </p>
-              <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
-              <p className="mt-1 text-xs font-medium">
-                ( ........................................ )
-              </p>
-            </div>
-          </div>
-
-          <p className="mt-8 border-t border-slate-200 pt-3 text-center font-mono text-[10px] text-slate-400">
-            Dokumen ini disusun otomatis melalui Sokong · Diverifikasi 3/3 poin
-            kesiapan panitia
-          </p>
         </div>
-      </div>
+      )}
     </>
   );
 }
