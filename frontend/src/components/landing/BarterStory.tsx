@@ -129,234 +129,345 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
   };
 
   return (
-    <section
-      id="cara-kerja"
-      ref={story}
-      className="sk-story"
-      aria-label="Simulasi barter"
-    >
-      <div className="page-container sk-chapters">
-        <div className="sk-tutorial">
-          <section id="hitung">
-            <div>
-              <p className="sk-kicker">
-                <Users size={18} /> 01 / 03 &nbsp; Simulasi anggaran
-              </p>
-              <h2>Berapa per peserta?</h2>
-              <p>
-                Geser jumlah peserta untuk menghitung batas dukungan tunai dari{" "}
-                {sponsor.name} per orang. Barang dan diskon tidak masuk
-                hitungan.
-              </p>
-              <label htmlFor="peserta">
-                Perkiraan peserta <strong>{rupiah.format(people)} orang</strong>
-              </label>
-              <input
-                id="peserta"
-                type="range"
-                min="50"
-                max="1000"
-                step="25"
-                value={people}
-                onChange={(e) => setPeople(e.currentTarget.valueAsNumber)}
-                aria-valuetext={people + " peserta"}
-              />
-              <output htmlFor="peserta">
-                Rp{sponsor.amount} ÷ {people} ≈ <b>Rp{perHead} per peserta</b>
-              </output>
-              <a href="#tukar">
-                Lihat syarat barter <ArrowDown size={16} />
-              </a>
-            </div>
-          </section>
-
-          <section id="tukar">
-            <div>
-              <p className="sk-kicker">
-                <ReceiptText size={18} /> 02 / 03 &nbsp; Timbal balik
-              </p>
-              <h2>Apa yang ditukar?</h2>
-              <p>
-                {aiDialog
-                  ? `Hasil tawar-menawar otomatis dengan ${sponsor.name} untuk acara ${eventName}.`
-                  : `Sesuaikan profil acaramu, lalu biarkan asisten otomatis bernegosiasi dengan ${sponsor.name}.`}
-              </p>
-
-              <div className="mt-4 space-y-2.5">
+    <>
+      <section
+        id="cara-kerja"
+        ref={story}
+        className="sk-story print:hidden"
+        aria-label="Simulasi barter"
+      >
+        <div className="page-container sk-chapters">
+          <div className="sk-tutorial">
+            <section id="hitung">
+              <div>
+                <p className="sk-kicker">
+                  <Users size={18} /> 01 / 03 &nbsp; Simulasi anggaran
+                </p>
+                <h2>Berapa per peserta?</h2>
+                <p>
+                  Geser jumlah peserta untuk menghitung batas dukungan tunai
+                  dari {sponsor.name} per orang. Barang dan diskon tidak masuk
+                  hitungan.
+                </p>
+                <label htmlFor="peserta">
+                  Perkiraan peserta{" "}
+                  <strong>{rupiah.format(people)} orang</strong>
+                </label>
                 <input
-                  type="text"
-                  value={eventName}
-                  onChange={(e) => setEventName(e.target.value)}
-                  placeholder="Nama acara kampus"
-                  aria-label="Nama acara kampus"
-                  className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
+                  id="peserta"
+                  type="range"
+                  min="50"
+                  max="1000"
+                  step="25"
+                  value={people}
+                  onChange={(e) => setPeople(e.currentTarget.valueAsNumber)}
+                  aria-valuetext={people + " peserta"}
                 />
-                <input
-                  type="text"
-                  value={eventNeed}
-                  onChange={(e) => setEventNeed(e.target.value)}
-                  placeholder="Kebutuhan utama panitia"
-                  aria-label="Kebutuhan utama panitia"
-                  className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleNegotiateAI}
-                  disabled={isNegotiating}
-                  className="flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-forest-dark disabled:opacity-60"
-                >
-                  {isNegotiating ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Asisten sedang menawar...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles size={16} className="text-lime" />
-                      {aiDialog
-                        ? "Tawar Ulang dengan AI"
-                        : "Mulai Negosiasi AI"}
-                    </>
-                  )}
-                </button>
+                <output htmlFor="peserta">
+                  Rp{sponsor.amount} ÷ {people} ≈ <b>Rp{perHead} per peserta</b>
+                </output>
+                <a href="#tukar">
+                  Lihat syarat barter <ArrowDown size={16} />
+                </a>
               </div>
+            </section>
 
-              {!aiDialog ? (
-                <>
-                  <blockquote>
-                    <small>Panitia</small>
-                    Acara kami dihadiri {people} orang. Dukungan apa yang bisa
-                    kami pertimbangkan?
-                  </blockquote>
-                  <blockquote>
-                    <small>{sponsor.name}</small>
-                    Kami bisa menawarkan {sponsor.barter.toLowerCase()}. Untuk
-                    promosinya, kami minta{" "}
-                    {sponsor.benefit.charAt(0).toLowerCase() +
-                      sponsor.benefit.slice(1)}
-                    .
-                  </blockquote>
-                </>
-              ) : (
-                <div className="mt-4 space-y-2">
-                  {aiDialog.map((turn, idx) => (
-                    <blockquote key={idx}>
-                      <small>{turn.pihak}</small>
-                      {turn.pesan}
-                    </blockquote>
-                  ))}
-                  {aiNote && <p className="text-xs text-muted">{aiNote}</p>}
+            <section id="tukar">
+              <div>
+                <p className="sk-kicker">
+                  <ReceiptText size={18} /> 02 / 03 &nbsp; Timbal balik
+                </p>
+                <h2>Apa yang ditukar?</h2>
+                <p>
+                  {aiDialog
+                    ? `Hasil tawar-menawar otomatis dengan ${sponsor.name} untuk acara ${eventName}.`
+                    : `Sesuaikan profil acaramu, lalu biarkan asisten otomatis bernegosiasi dengan ${sponsor.name}.`}
+                </p>
+
+                <div className="mt-4 space-y-2.5">
+                  <input
+                    type="text"
+                    value={eventName}
+                    onChange={(e) => setEventName(e.target.value)}
+                    placeholder="Nama acara kampus"
+                    aria-label="Nama acara kampus"
+                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={eventNeed}
+                    onChange={(e) => setEventNeed(e.target.value)}
+                    placeholder="Kebutuhan utama panitia"
+                    aria-label="Kebutuhan utama panitia"
+                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleNegotiateAI}
+                    disabled={isNegotiating}
+                    className="flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-forest-dark disabled:opacity-60"
+                  >
+                    {isNegotiating ? (
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        Asisten sedang menawar...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles size={16} className="text-lime" />
+                        {aiDialog
+                          ? "Tawar Ulang dengan AI"
+                          : "Mulai Negosiasi AI"}
+                      </>
+                    )}
+                  </button>
                 </div>
-              )}
 
-              <a href="#tinjau">
-                Cek kesiapan panitia <ArrowDown size={16} />
-              </a>
-            </div>
-          </section>
+                {!aiDialog ? (
+                  <>
+                    <blockquote>
+                      <small>Panitia</small>
+                      Acara kami dihadiri {people} orang. Dukungan apa yang bisa
+                      kami pertimbangkan?
+                    </blockquote>
+                    <blockquote>
+                      <small>{sponsor.name}</small>
+                      Kami bisa menawarkan {sponsor.barter.toLowerCase()}. Untuk
+                      promosinya, kami minta{" "}
+                      {sponsor.benefit.charAt(0).toLowerCase() +
+                        sponsor.benefit.slice(1)}
+                      .
+                    </blockquote>
+                  </>
+                ) : (
+                  <div className="mt-4 space-y-2">
+                    {aiDialog.map((turn, idx) => (
+                      <blockquote key={idx}>
+                        <small>{turn.pihak}</small>
+                        {turn.pesan}
+                      </blockquote>
+                    ))}
+                    {aiNote && <p className="text-xs text-muted">{aiNote}</p>}
+                  </div>
+                )}
 
-          <section id="tinjau">
-            <div>
-              <p className="sk-kicker">
-                <ClipboardCheck size={18} /> 03 / 03 &nbsp; Tinjauan
-              </p>
-              <h2>Siap dibahas?</h2>
-              <p>
-                Centang setiap poin yang sudah diperiksa oleh panitia sebelum
-                mencetak draf kesepakatan kerja sama resmi.
-              </p>
-              <fieldset>
-                <legend className="sr-only">Meninjau penawaran</legend>
-                {checks.map((text, i) => (
-                  <label key={text}>
-                    <input
-                      type="checkbox"
-                      checked={done[i]}
-                      onChange={() =>
-                        setDone((old) => old.map((v, j) => (j === i ? !v : v)))
-                      }
-                    />
-                    {text}
-                  </label>
-                ))}
-              </fieldset>
-              <p role="status" className="sk-status">
-                {count} dari 3 diperiksa ·{" "}
-                {count === 3
-                  ? "Siap disahkan & dicetak"
-                  : "Masih ada yang perlu dicek"}
-              </p>
+                <a href="#tinjau">
+                  Cek kesiapan panitia <ArrowDown size={16} />
+                </a>
+              </div>
+            </section>
 
-              {count === 3 && (
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="mt-4 flex items-center gap-2 rounded-full border border-lime bg-lime px-5 py-3 text-sm font-semibold text-forest-dark transition-transform hover:scale-[1.01]"
+            <section id="tinjau">
+              <div>
+                <p className="sk-kicker">
+                  <ClipboardCheck size={18} /> 03 / 03 &nbsp; Tinjauan
+                </p>
+                <h2>Siap dibahas?</h2>
+                <p>
+                  Centang setiap poin yang sudah diperiksa oleh panitia sebelum
+                  mencetak draf kesepakatan kerja sama resmi.
+                </p>
+                <fieldset>
+                  <legend className="sr-only">Meninjau penawaran</legend>
+                  {checks.map((text, i) => (
+                    <label key={text}>
+                      <input
+                        type="checkbox"
+                        checked={done[i]}
+                        onChange={() =>
+                          setDone((old) =>
+                            old.map((v, j) => (j === i ? !v : v)),
+                          )
+                        }
+                      />
+                      {text}
+                    </label>
+                  ))}
+                </fieldset>
+                <p role="status" className="sk-status">
+                  {count} dari 3 diperiksa ·{" "}
+                  {count === 3
+                    ? "Siap disahkan & dicetak"
+                    : "Masih ada yang perlu dicek"}
+                </p>
+
+                {count === 3 && (
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="mt-4 flex items-center gap-2 rounded-full border border-lime bg-lime px-5 py-3 text-sm font-semibold text-forest-dark transition-transform hover:scale-[1.01]"
+                  >
+                    <Printer size={16} />
+                    Cetak / Simpan Draf Surat (PDF)
+                  </button>
+                )}
+
+                <a href="#mitra">
+                  Pilih mitra lain <ArrowUpRight size={18} />
+                </a>
+              </div>
+            </section>
+          </div>
+
+          {/* Read-only duplicate paper preview */}
+          <div className="sk-desk" aria-hidden="true">
+            <motion.div
+              className="sk-paper"
+              style={quiet ? {} : { rotate: angle, y: slide }}
+            >
+              <div className="sk-edge">
+                <strong>sokong</strong>
+                <small>
+                  {count === 3 ? "SURAT KESEPAKATAN" : "SIMULASI"} /{" "}
+                  {sponsor.id}
+                </small>
+              </div>
+              <h3>{sponsor.name}</h3>
+              <div className="sk-edge">
+                <span>Acara</span>
+                <b>{eventName}</b>
+              </div>
+              <div className="sk-edge">
+                <span>Batas tunai</span>
+                <b>Rp{sponsor.amount}</b>
+              </div>
+              <div className="sk-edge">
+                <span>Peserta</span>
+                <b>{rupiah.format(people)}</b>
+              </div>
+              <div className="sk-unit">
+                <motion.i className="sk-marker" style={{ scaleX: budget }} />≈
+                Rp{perHead} <span>/ peserta</span>
+              </div>
+              <div className="sk-terms">
+                <motion.i className="sk-marker" style={{ scaleX: mark }} />
+                <p>
+                  <small>MITRA MENAWARKAN</small>
+                  {sponsor.barter}
+                </p>
+                <p>
+                  <small>PANITIA MENYEDIAKAN</small>
+                  {sponsor.benefit}
+                </p>
+              </div>
+              <div className="sk-edge">
+                <i className="ticket-barcode" />
+                <motion.strong
+                  className="sk-stamp"
+                  style={quiet ? {} : { opacity: stamp, scale: zoom }}
                 >
-                  <Printer size={16} />
-                  Cetak / Simpan Draf Surat (PDF)
-                </button>
-              )}
-
-              <a href="#mitra">
-                Pilih mitra lain <ArrowUpRight size={18} />
-              </a>
-            </div>
-          </section>
+                  {count === 3 ? "SAH · 3/3" : `DRAF · ${count}/3`}
+                </motion.strong>
+              </div>
+            </motion.div>
+          </div>
         </div>
+      </section>
 
-        {/* Read-only duplicate paper preview */}
-        <div className="sk-desk" aria-hidden="true">
-          <motion.div
-            className="sk-paper"
-            style={quiet ? {} : { rotate: angle, y: slide }}
-          >
-            <div className="sk-edge">
-              <strong>sokong</strong>
-              <small>
-                {count === 3 ? "SURAT KESEPAKATAN" : "SIMULASI"} / {sponsor.id}
-              </small>
-            </div>
-            <h3>{sponsor.name}</h3>
-            <div className="sk-edge">
-              <span>Acara</span>
-              <b>{eventName}</b>
-            </div>
-            <div className="sk-edge">
-              <span>Batas tunai</span>
-              <b>Rp{sponsor.amount}</b>
-            </div>
-            <div className="sk-edge">
-              <span>Peserta</span>
-              <b>{rupiah.format(people)}</b>
-            </div>
-            <div className="sk-unit">
-              <motion.i className="sk-marker" style={{ scaleX: budget }} />≈ Rp
-              {perHead} <span>/ peserta</span>
-            </div>
-            <div className="sk-terms">
-              <motion.i className="sk-marker" style={{ scaleX: mark }} />
-              <p>
-                <small>MITRA MENAWARKAN</small>
-                {sponsor.barter}
+      {/* Lembar Surat Resmi Khusus Mode Cetak PDF (1 Halaman Bersih) */}
+      <div id="surat-cetak-resmi" className="hidden print:block">
+        <div className="mx-auto max-w-2xl border-2 border-slate-900 p-10 font-sans text-slate-900">
+          <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+            <div>
+              <p className="text-xs font-bold tracking-widest uppercase text-slate-500">
+                Sokong · Platform Kemitraan Acara Kampus
               </p>
-              <p>
-                <small>PANITIA MENYEDIAKAN</small>
-                {sponsor.benefit}
+              <h1 className="mt-1 text-xl font-extrabold uppercase tracking-tight">
+                Surat Kesepakatan Kerja Sama Sponsorship
+              </h1>
+            </div>
+            <span className="border border-slate-900 px-3 py-1 font-mono text-xs font-bold">
+              NO: SKG-2027-{sponsor.id}
+            </span>
+          </div>
+
+          <p className="mt-6 text-sm leading-relaxed">
+            Pada hari ini, telah disepakati kerja sama dukungan kegiatan
+            kemahasiswaan antara kedua belah pihak dengan rincian sebagai
+            berikut:
+          </p>
+
+          <table className="mt-5 w-full border-collapse text-sm">
+            <tbody>
+              <tr className="border-b border-slate-300">
+                <td className="w-44 py-2.5 font-semibold text-slate-600">
+                  Nama Acara
+                </td>
+                <td className="py-2.5 font-bold">{eventName}</td>
+              </tr>
+              <tr className="border-b border-slate-300">
+                <td className="py-2.5 font-semibold text-slate-600">
+                  Estimasi Peserta
+                </td>
+                <td className="py-2.5">{rupiah.format(people)} orang</td>
+              </tr>
+              <tr className="border-b border-slate-300">
+                <td className="py-2.5 font-semibold text-slate-600">
+                  Pihak I (Panitia)
+                </td>
+                <td className="py-2.5">Panitia Pelaksana {eventName}</td>
+              </tr>
+              <tr className="border-b border-slate-300">
+                <td className="py-2.5 font-semibold text-slate-600">
+                  Pihak II (Mitra UMKM)
+                </td>
+                <td className="py-2.5 font-bold">{sponsor.name}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div className="mt-6 space-y-4 text-sm">
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Pasal 1 · Kewajiban Mitra Sponsor (Pihak II)
+              </p>
+              <p className="mt-1.5 leading-relaxed">
+                Memberikan dukungan dana tunai sebesar{" "}
+                <strong>Rp{sponsor.amount}</strong> (setara Rp{perHead}/peserta)
+                serta dukungan barter berupa <strong>{sponsor.barter}</strong>{" "}
+                paling lambat H-2 sebelum pelaksanaan acara.
               </p>
             </div>
-            <div className="sk-edge">
-              <i className="ticket-barcode" />
-              <motion.strong
-                className="sk-stamp"
-                style={quiet ? {} : { opacity: stamp, scale: zoom }}
-              >
-                {count === 3 ? "SAH · 3/3" : `DRAF · ${count}/3`}
-              </motion.strong>
+
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Pasal 2 · Hak Promosi & Fasilitas (Kewajiban Pihak I)
+              </p>
+              <p className="mt-1.5 leading-relaxed">
+                Panitia pelaksana wajib menyediakan fasilitas promosi dan
+                publikasi berupa: <strong>{sponsor.benefit}</strong> selama
+                rangkaian acara berlangsung.
+              </p>
             </div>
-          </motion.div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-2 gap-8 text-center text-sm">
+            <div>
+              <p className="font-semibold">Pihak Pertama,</p>
+              <p className="text-xs text-slate-500">Ketua Pelaksana Acara</p>
+              <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
+              <p className="mt-1 text-xs font-medium">
+                ( ........................................ )
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold">Pihak Kedua,</p>
+              <p className="text-xs text-slate-500">
+                Perwakilan {sponsor.name}
+              </p>
+              <div className="mx-auto mt-16 w-44 border-b border-slate-900" />
+              <p className="mt-1 text-xs font-medium">
+                ( ........................................ )
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-8 border-t border-slate-200 pt-3 text-center font-mono text-[10px] text-slate-400">
+            Dokumen ini disusun otomatis melalui Sokong · Diverifikasi 3/3 poin
+            kesiapan panitia
+          </p>
         </div>
       </div>
-    </section>
+    </>
   );
 }
