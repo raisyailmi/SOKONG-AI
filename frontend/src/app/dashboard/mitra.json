@@ -1,0 +1,167 @@
+[
+  {
+    "id": "umkm-01",
+    "nama_usaha": "Kopi Sudut Kampus",
+    "kategori": "Kedai Kopi & Nongkrong",
+    "jarak_kampus": "200 meter dari Gerbang Utama",
+    "anggaran_tunai_maks": 300000,
+    "opsi_barter": "50 Voucher Diskon 50% & 20 Cup Kopi Panitia",
+    "target_audiens": "Mahasiswa semester 1-6, peserta seminar, anak organisasi",
+    "kebutuhan_promosi": "Stan jualan ukuran 2x2m dan penyebutan oleh MC",
+    "kecocokan": "96% Cocok"
+  },
+  {
+    "id": "umkm-02",
+    "nama_usaha": "Cetak Kilat Mahasiswa",
+    "kategori": "Percetakan & Fotokopi",
+    "jarak_kampus": "150 meter dari Fakultas Teknik",
+    "anggaran_tunai_maks": 150000,
+    "opsi_barter": "Cetak gratis 3 spanduk utama & 100 sertifikat panitia",
+    "target_audiens": "Seluruh mahasiswa & panitia acara kampus",
+    "kebutuhan_promosi": "Logo di semua spanduk acara dan unggahan Instagram panitia",
+    "kecocokan": "94% Cocok"
+  },
+  {
+    "id": "umkm-03",
+    "nama_usaha": "Ayam Geprek Juara Kos",
+    "kategori": "Kuliner & Katering",
+    "jarak_kampus": "300 meter dari Area Asrama",
+    "anggaran_tunai_maks": 250000,
+    "opsi_barter": "40 Box Nasi Ayam Geprek untuk konsumsi panitia/pembicara",
+    "target_audiens": "Mahasiswa perantau, penonton lomba olahraga, peserta bazar",
+    "kebutuhan_promosi": "Penyebutan MC saat jam makan siang dan pembagian brosur",
+    "kecocokan": "92% Cocok"
+  },
+  {
+    "id": "umkm-04",
+    "nama_usaha": "Wangi Express Laundry",
+    "kategori": "Jasa Cuci & Setrika",
+    "jarak_kampus": "400 meter dari Kompleks Kos Putri",
+    "anggaran_tunai_maks": 200000,
+    "opsi_barter": "30 Voucher Cuci Gratis 3kg untuk hadiah kuis (doorprize)",
+    "target_audiens": "Mahasiswa baru dan penghuni asrama/kos",
+    "kebutuhan_promosi": "Logo di layar proyektor dan pembagian voucher di meja registrasi",
+    "kecocokan": "89% Cocok"
+  },
+  {
+    "id": "umkm-05",
+    "nama_usaha": "Ruang Rakit Coworking",
+    "kategori": "Tempat Belajar & Rapat",
+    "jarak_kampus": "500 meter dari Perpustakaan Pusat",
+    "anggaran_tunai_maks": 400000,
+    "opsi_barter": "Gratis pemakaian ruang rapat 10 jam untuk panitia acara",
+    "target_audiens": "Mahasiswa tingkat akhir, peserta lomba bisnis & teknologi",
+    "kebutuhan_promosi": "Sesi presentasi singkat 3 menit dan logo di poster utama",
+    "kecocokan": "95% Cocok"
+  },
+  {
+    "id": "umkm-06",
+    "nama_usaha": "Distro Lokal Kita",
+    "kategori": "Konveksi & Sablon Kaos",
+    "jarak_kampus": "600 meter dari Gerbang Belakang",
+    "anggaran_tunai_maks": 350000,
+    "opsi_barter": "Gratis pembuatan 15 kaos panitia atau lanyard custom",
+    "target_audiens": "Pengurus himpunan mahasiswa dan panitia acara besar",
+    "kebutuhan_promosi": "Logo di lengan kaos panitia dan penyebutan MC",
+    "kecocokan": "91% Cocok"
+  },
+  {
+    "id": "umkm-07",
+    "nama_usaha": "Es Teh Segar Kampus",
+    "kategori": "Minuman Kekinian",
+    "jarak_kampus": "100 meter dari Lapangan Olahraga",
+    "anggaran_tunai_maks": 200000,
+    "opsi_barter": "100 Cup Es Teh Gratis untuk penonton acara",
+    "target_audiens": "Penonton konser kampus, festival musik, dan turnamen olahraga",
+    "kebutuhan_promosi": "Izin buka stan mini ukuran 1,5x1,5m di lokasi acara",
+    "kecocokan": "90% Cocok"
+  },
+  {
+    "id": "umkm-08",
+    "nama_usaha": "Lensa Kita Studio",
+    "kategori": "Jasa Foto & Video",
+    "jarak_kampus": "450 meter dari Gedung Rektorat",
+    "anggaran_tunai_maks": 100000,
+    "opsi_barter": "Jasa dokumentasi foto 1 hari penuh + 1 video highlight",
+    "target_audiens": "Mahasiswa aktif media sosial dan panitia wisuda/acara",
+    "kebutuhan_promosi": "Watermark logo di hasil foto dan tag akun Instagram resmi acara",
+    "kecocokan": "88% Cocok"
+  },
+  {
+    "id": "umkm-09",
+    "nama_usaha": "Toko Roti & Kue Melati",
+    "kategori": "Toko Roti & Snack Box",
+    "jarak_kampus": "250 meter dari Fakultas Pertanian",
+    "anggaran_tunai_maks": 200000,
+    "opsi_barter": "80 Kotak Snack Pagi untuk peserta seminar & tamu undangan",
+    "target_audiens": "Peserta seminar pagi, lokakarya, dan konferensi mahasiswa",
+    "kebutuhan_promosi": "Stiker merek di setiap kotak snack dan logo di buku acara",
+    "kecocokan": "87% Cocok"
+  },
+  {
+    "id": "umkm-10",
+    "nama_usaha": "Gaya Rapi Barbershop",
+    "kategori": "Potong Rambut & Perawatan Pria",
+    "jarak_kampus": "350 meter dari Asrama Putra",
+    "anggaran_tunai_maks": 250000,
+    "opsi_barter": "25 Voucher Potong Rambut Gratis untuk hadiah lomba",
+    "target_audiens": "Mahasiswa laki-laki, atlet kampus, dan panitia lapangan",
+    "kebutuhan_promosi": "Pemasangan x-banner di pintu masuk dan penyebutan MC",
+    "kecocokan": "83% Cocok"
+  },
+  {
+    "id": "umkm-11",
+    "nama_usaha": "Bengkel Motor Mandiri",
+    "kategori": "Servis Motor & Ganti Oli",
+    "jarak_kampus": "700 meter dari Jalan Raya Kampus",
+    "anggaran_tunai_maks": 300000,
+    "opsi_barter": "20 Voucher Servis Ringan & Cek Rem Gratis",
+    "target_audiens": "Mahasiswa pengguna sepeda motor harian",
+    "kebutuhan_promosi": "Logo di spanduk parkir acara dan pembagian kupon servis",
+    "kecocokan": "81% Cocok"
+  },
+  {
+    "id": "umkm-12",
+    "nama_usaha": "Optik Terang Mahasiswa",
+    "kategori": "Kacamata & Lensa Kontak",
+    "jarak_kampus": "550 meter dari Pusat Perbelanjaan Kampus",
+    "anggaran_tunai_maks": 450000,
+    "opsi_barter": "Layanan periksa mata gratis di lokasi + 10 Voucher Kacamata",
+    "target_audiens": "Mahasiswa pengguna laptop/gadget dan peserta seminar teknologi",
+    "kebutuhan_promosi": "Stan pemeriksaan mata gratis ukuran 2x2m di selasar gedung",
+    "kecocokan": "86% Cocok"
+  },
+  {
+    "id": "umkm-13",
+    "nama_usaha": "Pustaka & ATK Cerdas",
+    "kategori": "Toko Buku & Alat Tulis",
+    "jarak_kampus": "180 meter dari Gerbang Timur",
+    "anggaran_tunai_maks": 200000,
+    "opsi_barter": "100 Paket Pulpen & Buku Catatan untuk seminar kit peserta",
+    "target_audiens": "Mahasiswa baru, peserta olimpiade, dan peserta pelatihan",
+    "kebutuhan_promosi": "Logo di tas seminar kit dan ucapan terima kasih saat pembukaan",
+    "kecocokan": "89% Cocok"
+  },
+  {
+    "id": "umkm-14",
+    "nama_usaha": "Healthy Bowl & Jus Segar",
+    "kategori": "Makanan Sehat & Jus Buah",
+    "jarak_kampus": "320 meter dari Fakultas Kedokteran/Gizi",
+    "anggaran_tunai_maks": 250000,
+    "opsi_barter": "35 Paket Salad & Jus Buah untuk juri dan pembicara",
+    "target_audiens": "Mahasiswa pegiat olahraga, seminar kesehatan, dan komunitas lari",
+    "kebutuhan_promosi": "Stan dingin ukuran 1,5x1,5m dan tag media sosial panitia",
+    "kecocokan": "85% Cocok"
+  },
+  {
+    "id": "umkm-15",
+    "nama_usaha": "RentCam & Proyektor Kampus",
+    "kategori": "Sewa Kamera & Alat Acara",
+    "jarak_kampus": "400 meter dari Pusat Kegiatan Mahasiswa",
+    "anggaran_tunai_maks": 150000,
+    "opsi_barter": "Gratis sewa 2 unit HT (Walkie Talkie) & 1 Proyektor selama 2 hari",
+    "target_audiens": "Seluruh panitia acara, UKM seni, dan himpunan mahasiswa",
+    "kebutuhan_promosi": "Logo di layar proyektor saat jeda acara dan penyebutan MC",
+    "kecocokan": "93% Cocok"
+  }
+]
