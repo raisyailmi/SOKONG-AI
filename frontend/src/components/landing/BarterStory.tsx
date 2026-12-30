@@ -42,9 +42,10 @@ const checks = [
 export default function BarterStory({ sponsor }: { sponsor: Partner }) {
   const [people, setPeople] = useState(200);
   const [eventName, setEventName] = useState("Festival Inovasi Mahasiswa 2027");
-  const [eventNeed, setEventNeed] = useState(
-    "Dukungan produk untuk peserta dan publikasi acara",
+  const [proposalDraft, setProposalDraft] = useState(
+    "Tema: Inovasi Teknologi & Kewirausahaan Kampus. Target: Mahasiswa & umum. Kebutuhan: Dukungan dana operasional, konsumsi panitia, dan voucer hadiah peserta.",
   );
+
   const [done, setDone] = useState<boolean[]>(checks.map(() => false));
   const [isNegotiating, setIsNegotiating] = useState(false);
   const [aiDialog, setAiDialog] = useState<ChatTurn[] | null>(null);
@@ -89,7 +90,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
           nama_acara: eventName,
           estimasi_peserta: people,
           lokasi_acara: "Lingkungan Kampus",
-          kebutuhan_panitia: eventNeed,
+          kebutuhan_panitia: proposalDraft,
           id_umkm_pilihan: sponsor.rawId || `umkm-${sponsor.id}`,
         }),
       });
@@ -104,7 +105,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
       setAiDialog([
         {
           pihak: "Asisten Panitia",
-          pesan: `Halo ${sponsor.name}, acara ${eventName} kami dihadiri ${rupiah.format(people)} orang. Kami membutuhkan ${eventNeed.toLowerCase()}.`,
+          pesan: `Halo ${sponsor.name}, acara ${eventName} kami dihadiri ${rupiah.format(people)} orang. Kami membutuhkan ${proposalDraft.toLowerCase()}.`,
         },
         {
           pihak: sponsor.name,
@@ -185,18 +186,19 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 </p>
 
                 <div className="mt-4 space-y-2.5">
-                  <input
-                    type="text"
-                    value={eventName}
-                    onChange={(e) => setEventName(e.target.value)}
-                    placeholder="Nama acara kampus"
-                    aria-label="Nama acara kampus"
-                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
+                  <textarea
+                    rows={3}
+                    value={proposalDraft}
+                    onChange={(e) => setProposalDraft(e.target.value)}
+                    placeholder="Tempel ringkasan draf proposal acara atau kebutuhan spesifik panitia..."
+                    aria-label="Ringkasan draf proposal acara"
+                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm leading-relaxed text-forest focus:border-forest focus:outline-none"
                   />
+
                   <input
                     type="text"
-                    value={eventNeed}
-                    onChange={(e) => setEventNeed(e.target.value)}
+                    value={proposalDraft}
+                    onChange={(e) => setProposalDraft(e.target.value)}
                     placeholder="Kebutuhan utama panitia"
                     aria-label="Kebutuhan utama panitia"
                     className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
