@@ -43,27 +43,42 @@ def limit(cap, needs, facilities):
     return cap * share // 100 // CASH_STEP * CASH_STEP
 
 
-def wanted(goal, partner_id):
-    """Jumlah tiap barang yang diminta. Barang yang tidak disebut diabaikan bila ada yang disebut."""
+def requested(goal, partner_id):
+    """Keep the original demand separate from stock and the negotiated quantity."""
     text = goal.lower()
-    said = set(re.findall(r"[a-z]+", text))
-    generic = {"per", "hari", "jam", "paket", "box", "cup", "kotak", "dan", "kg"}
     stock = BARTER.get(partner_id, [])
-    names = [set(re.findall(r"[a-z]+", item.lower())) - generic for item, _, _ in stock]
-    hits = [bool(n & said) for n in names]
-    if not said & {"voucher", "voucer", "hadiah", "doorprize"}:
-        goods_hit = [h and "voucher" not in n for h, n in zip(hits, names)]
-        hits = goods_hit if any(goods_hit) else hits
-    result = []
-    for (item, qty, _), name, hit in zip(stock, names, hits):
-        if any(hits) and not hit:
-            result.append(0)
-            continue
-        # "40 kotak nasi" membatasi jumlah. Satuan waktu tidak dibaca karena angkanya bisa berarti unit.
-        found = None if "per hari" in item or item.startswith("Jam") else next(
-            (m for w in sorted(name) if (m := re.search(r"(\d+)\s+(?:[a-z]+\s+){0,2}" + w, text))), None)
-        result.append(min(qty, int(found[1])) if found else qty)
-    return result
+    aliases = {
+        "Cup kopi": "kopi", "Voucher diskon kopi": "voucher|voucer|kupon",
+        "Box nasi ayam": "nasi|ayam", "Cup es teh": "es teh|teh",
+        "Kotak snack": "snack|kudapan|roti|kue", "Kaos panitia": "kaos|kaus",
+        "Jam ruang rapat": "ruang|rapat", "Jam dokumentasi foto": "foto|dokumentasi",
+        "Video highlight": "video", "Paket pulpen dan buku": "pulpen|buku|kit",
+        "Paket salad dan jus": "salad|jus", "Spanduk": "spanduk|banner",
+    }
+    amounts = [None] * len(stock)
+    excluded = set()
+    for clause in re.split(r"[,;.\n]|\b(?:dan|serta|plus)\b|&|(?=\btanpa\b)", text):
+        for i, (item, _, _) in enumerate(stock):
+            pattern = aliases.get(item, item.lower().split()[0])
+            match = re.search(r"\b(?:" + pattern + r")\b", clause)
+            if not match:
+                continue
+            prefix = clause[:match.start()]
+            if item == "Cup kopi" and re.search(r"\b(?:voucher|voucer|kupon)\b", prefix):
+                continue
+            if re.search(r"\btanpa\b", prefix):
+                excluded.add(i)
+                continue
+            number = re.search(r"(\d+)\s*(?:[a-z]+\s+){0,2}$", prefix)
+            amounts[i] = int(number[1]) if number else stock[i][1]
+    specific = any(q is not None for q in amounts)
+    return [0 if i in excluded else q if q is not None else 0 if specific else stock[i][1]
+            for i, q in enumerate(amounts)]
+
+
+def wanted(goal, partner_id):
+    return [min(q, top) for q, (_, top, _) in
+            zip(requested(goal, partner_id), BARTER.get(partner_id, []))]
 
 
 def barter_value(partner_id, goods):
@@ -98,8 +113,8 @@ def valuate(people, offer):
     gain = exposure(people, offer["needs"])
     stock = BARTER.get(offer["id"], [])
     amounts = offer.get("goods") or [qty for _, qty, _ in stock]  # Draf lama belum menyimpan jumlah.
-    goods = [{"item": item, "qty": q, "unit": unit, "amount": q * unit, "max": top}
-             for q, (item, top, unit) in zip(amounts, stock)]
+    goods = [{"item": item, "qty": q, "unit": unit, "amount": q * unit, "max": cap}
+             for q, (item, _, unit), cap in zip(amounts, stock, offer.get("ask") or [s[1] for s in stock])]
     barter = sum(g["amount"] for g in goods)
     support = offer["cash"] + barter
     return {"exposure": gain, "exposure_total": sum(gain.values()), "goods": goods,
@@ -111,6 +126,6 @@ def with_terms(brief, offer, facilities, goods, cash):
     """Salinan penawaran dengan jumlah barang dan tunai baru. Semua angka turunan dihitung ulang di sini."""
     result = {**offer, "needs": facilities, "goods": goods, "cash": cash,
               "per_person": round(cash / brief["people"]), "gap": brief["target"] - cash,
-              "barter": barter_text(offer["id"], goods, offer.get("ask"))}
+              "barter": barter_text(offer["id"], goods, offer.get("demand") or offer.get("ask"))}
     result["value"] = valuate(brief["people"], result)
     return result

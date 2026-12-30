@@ -31,8 +31,19 @@ export default function BriefForm({start,ai,pending,search}:Props) {
         onChange={e=>change({location:e.target.value})}/></label>
       <label>Jumlah peserta<input required type="number" min="1" max="100000" value={people}
         onChange={e=>setPeople(e.target.value)}/></label>
+      <label className={s.full}>Jarak maksimum di katalog
+        <select value={value.radius_m ?? ""} onChange={e=>change({radius_m:Number(e.target.value)||null})}>
+          <option value="">Semua jarak</option>
+          {[200,300,500,750].map(m=><option key={m} value={m}>Hingga {m} meter</option>)}
+        </select>
+        <small>Jarak contoh dari titik kampus masing-masing mitra, belum dihitung dari alamat acara.</small>
+      </label>
       <label className={s.full}>Siapa yang hadir?<input required minLength={2} maxLength={140}
         value={value.audience} onChange={e=>change({audience:e.target.value})}/></label>
+      {!!value.excluded?.length && <small className={s.full}>
+        Pencarian lanjutan melewati {value.excluded.length} mitra sebelumnya. Periksa kembali target tunai dan promosi yang masih tersedia.
+        <button type="button" className={s.edit} onClick={()=>change({excluded:[]})}>Sertakan semua mitra</button>
+      </small>}
       <label className={s.full}>Kebutuhan acara
         <textarea required minLength={3} rows={3} maxLength={800} value={value.goal}
           onChange={e=>change({goal:e.target.value})}/></label>

@@ -7,12 +7,13 @@ Contoh kerja untuk Tech League GDGoC IPB. Gunakan data fiktif. Penerbitan di apl
 ## Fitur dan batas kendali
 
 - `/` memuat pengantar dengan tiket dua sisi dan ilustrasi.
+- `/dashboard/demo` adalah latihan di browser tanpa kode akses. Ubah jumlah peserta, tawarkan promosi tambahan, lalu coba kedua persetujuan. Latihan memakai tarif contoh untuk nasi ayam, tanpa Gemini atau penyimpanan.
 - `/dashboard` memuat formulir acara, target Rp100.000 sampai Rp500.000, rekomendasi hingga tiga mitra, riwayat dan peran terpisah.
 - Kebutuhan dipecah menjadi maksimal tiga paket mikro, misalnya konsumsi dan percetakan. Target Rp100.000 sampai Rp500.000 berlaku per paket. Tiap paket punya mitra, negosiasi, persetujuan, dan bukti sendiri.
 - Valuasi membandingkan perkiraan nilai promosi (peserta × jangkauan × nilai kontak) dengan tunai dan barter. Semua tarifnya asumsi simulasi di `backend/valuation.py`. Ganti dengan hasil survei tim.
 - Dukungan UMKM (tunai dan barter) dibatasi paling banyak 1,5 kali nilai promosi yang diterimanya. Agen mendahulukan barang, meminta tunai hanya bila nilai barang belum melebihi nilai promosi, dan menambah promosi atau mengurangi jumlah barang supaya seimbang. Batas ini juga berlaku saat manusia menawar ulang.
 - Panitia memilih satu mitra per paket. Kedua pihak boleh menolak, mengubah nominal dalam batas paket, atau menyetujui. Revisi membatalkan semua suara versi lama.
-- Setelah kedua persetujuan, aplikasi mengunci syarat, membuka cetak PDF dan membuat daftar bukti menurut promosi. Panitia menambahkan tautan HTTPS. Mitra dapat membukanya. Sistem tidak memeriksa isi tautan.
+- Setelah kedua persetujuan, aplikasi mengunci syarat, membuka cetak PDF dan membuat daftar bukti menurut promosi. Panitia menambahkan tautan HTTPS. Mitra dapat membukanya. Mitra meninjau secara manual, meminta perbaikan dengan alasan, atau menerima setiap bukti. Bukti yang diterima terkunci. Setelah semua diterima, status berubah menjadi selesai. Sistem tidak memeriksa isi tautan.
 - `/dashboard/katalog` adalah latihan mandiri dari versi awal. Centang dan hasil cetaknya tidak dapat menerbitkan kesepakatan. Formulir agen bisa mengimpor hingga 800 karakter dari berkas TXT. Salin ringkasan PDF atau Word secara manual.
 
 ## Menjalankan di Windows
@@ -50,6 +51,13 @@ Buka [ruang sponsor](http://localhost:3000/dashboard) dan [dokumentasi FastAPI](
 5. Periksa jumlah 12 box, empat bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
 6. Buat pencarian lain untuk kopi tanpa stan. Hasil menjelaskan fasilitas yang kurang. Aktifkan stan dan MC, lalu cari lagi. Untuk mencoba penolakan, gunakan draf baru.
 
+## Uji pemenuhan dan pelaporan
+
+1. Gunakan 200 peserta, MC, pembagian brosur, logo, dan media sosial. Ketik “100 kotak nasi, cetak 2 spanduk”. Matikan Gemini agar hasil bisa diulang.
+2. Pilih paket nasi. Stok contoh 40 kotak membatasi penawaran. Setelah negosiasi kedua agen, dukungan menjadi 15 dari 100 kotak. Target tanpa jumlah eksplisit memakai stok contoh sebagai acuan.
+3. Setujui sebagai kedua pihak. Panitia dapat mencari sisa 85 kotak dengan mitra lain. Pencarian ini berdiri sendiri dan mengecualikan mitra sebelumnya. Jika tidak ada penyedia lain, hasil kosong. Periksa kembali anggaran dan fasilitas sebelum mengirim.
+4. Simpan satu tautan HTTPS sebagai panitia. Sebagai UMKM, minta perbaikan disertai alasan. Kirim ulang sebagai panitia, kemudian terima sebagai UMKM. Ulangi untuk seluruh bukti sampai status selesai.
+
 ## Teknologi dan arsitektur
 
 Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berkomunikasi dengan FastAPI dan Pydantic. Penyimpanan menggunakan SQLite lokal atau PostgreSQL dengan psycopg. Katalog uji ada di `backend/umkm_data.json`. Konfigurasi promosi wajib untuk setiap ID ada di `PROFILES` dalam `backend/agent.py`.
@@ -71,9 +79,9 @@ Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berk
 
 Mulailah dari `make_case`, lalu ikuti `run_plan`. Ada satu agen Gemini dengan alat terbatas. Cabang lokal menjalankan aturan deterministik dan selalu berlabel simulasi.
 
-1. `search_partners` mencari irisan istilah produk. Istilah katalog eksplisit pada kebutuhan diprioritaskan sebelum sinonim model. Fasilitas wajib yang tidak tersedia menggugurkan calon. Urutan awal memakai banyaknya kecocokan produk, lalu audiens, lalu dana yang tersedia. Pencocokan belum memperhitungkan jarak atau menjamin stok. Periksa jumlah dan syarat di kartu sebelum memilih.
+1. `search_partners` mencari irisan istilah produk. Istilah katalog eksplisit pada kebutuhan diprioritaskan sebelum sinonim model. Fasilitas wajib yang tidak tersedia menggugurkan calon. Urutan awal memakai banyaknya kecocokan produk, lalu audiens, lalu dana yang tersedia. Filter jarak opsional memakai angka meter dari titik acuan tiap mitra di katalog. Jarak menjadi pembeda terakhir jika peringkat sama. Lokasi acara belum dipetakan ke koordinat dan stok belum terhubung ke inventaris nyata. Periksa jumlah dan syarat di kartu sebelum memilih.
 2. `negotiate` menghitung penawaran simulasi sesuai profil mitra. Barang dan tunai disusun sampai batas 1,5 kali nilai promosi wajib. Harga barang dan nilai promosi memakai asumsi di `backend/valuation.py`.
-3. Saat Gemini diaktifkan, hasil alat dikirim kembali sebagai respons fungsi. Model memilih kandidat untuk diuji. Jika ada kandidat tersisa, model dapat meminta perhitungan lain atau memanggil `prepare_draft` untuk menentukan rekomendasi utama. Setiap putaran harus mengurangi kandidat atau selesai. Maksimal lima permintaan model dengan batas waktu sembilan detik per permintaan. Respons tak valid atau gangguan model memicu pengulangan dengan aturan lokal yang tercatat di log.
+3. Saat Gemini diaktifkan, hasil alat dikirim kembali sebagai respons fungsi. Model memilih kandidat untuk diuji. Jika ada kandidat tersisa, model dapat meminta perhitungan lain atau memanggil `prepare_draft` untuk menentukan rekomendasi utama. Setiap putaran harus mengurangi kandidat atau selesai. Maksimal lima permintaan model dengan batas waktu 20 detik per panggilan dan anggaran perencanaan 35 detik sebelum memulai panggilan baru. Respons tak valid atau gangguan model memicu pengulangan dengan aturan lokal yang tercatat di log.
 4. Model tidak memiliki alat persetujuan. `POST /api/agen/kasus` menyimpan hasil pencarian berdasarkan UUID permintaan. `GET /api/agen/kasus` memuat maksimal 50 hasil terbaru sesuai peran. `POST /api/agen/kasus/{id}` memproses pilihan, keputusan atau bukti.
 5. `version` adalah versi isi penawaran. `rev` adalah nomor setiap perubahan rekaman. Dua tab yang mengirim nomor perubahan sama tidak bisa menimpa satu sama lain karena operasi pembaruan database mensyaratkan nomor yang masih berlaku. Konflik menghasilkan HTTP 409. Muat ulang, periksa versi, lalu putuskan lagi.
 6. Publikasi terjadi di transaksi yang mencatat persetujuan kedua. Draf ditolak tidak dapat diterbitkan. Buat pencarian baru untuk mengganti produk atau mitra.

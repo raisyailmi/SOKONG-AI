@@ -83,9 +83,10 @@ export default function Walkthrough() {
           {chapters.map(({id, title, text}, i) => (
             <section key={id} id={id} className={s.chapter}>
               <div>
+                <span className={s.number}>0{i+1} / 03</span>
                 <h2>{title}</h2>
                 <p>{text}</p>
-                <div className={s.inline}><Scene index={i} /></div>
+                <div data-scene className={s.inline}><Scene index={i} /></div>
               </div>
             </section>
           ))}
@@ -94,10 +95,10 @@ export default function Walkthrough() {
           <div className={s.visual}>
             <AnimatePresence initial={false} mode="wait">
               <motion.div className={s.layer} key={step}
-                initial={{opacity:0, y:36, rotate:3}}
-                animate={{opacity:1, y:0, rotate:0}}
-                exit={{opacity:0, y:-30, rotate:-3}}
-                transition={{duration:quiet ? 0 : .25, ease:"easeOut"}}>
+                initial={{opacity:0, y:62, scale:.83, rotate:8}}
+                animate={{opacity:1, y:0, scale:1, rotate:0}}
+                exit={{opacity:0, y:-64, scale:.92, rotate:-7}}
+                transition={{duration:quiet ? 0 : .36, ease:"easeOut"}}>
                 <Scene index={step}/>
               </motion.div>
             </AnimatePresence>

@@ -23,3 +23,12 @@
 @media(max-width:760px){
   .columns,.faq {grid-template-columns:1fr;gap:28px}
 }
+
+.faq summary svg{transition:rotate .28s}
+@media(prefers-reduced-motion:no-preference){
+  @supports(animation-timeline:view()){
+    .columns div,.faq details,.last h2{animation:unfold linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+    .columns div+div{animation-range:entry 8% entry 100%}
+  }
+}
+@keyframes unfold{from{opacity:.25;translate:0 40px}to{opacity:1;translate:0 0}}

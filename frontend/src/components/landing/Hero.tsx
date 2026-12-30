@@ -47,22 +47,24 @@ export default function Hero() {
   const wrap = useRef<HTMLElement>(null);
   const quiet = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: wrap, offset: ["start start", "end start"] });
-  const rotate = useTransform(scrollYProgress, [0, 0.75], [-7, 6]);
-  const y = useTransform(scrollYProgress, [0, 0.75], [0, 46]);
+  const rotate = useTransform(scrollYProgress, [0, 0.75], [-7, 17]);
+  const y = useTransform(scrollYProgress, [0, 0.75], [0, 105]);
 
+  const drift = useTransform(scrollYProgress,[0,.65],[0,-86]);
+  const zoom = useTransform(scrollYProgress,[0,.6],[1,.82]);
   return (
     <section ref={wrap} className={s.hero} aria-labelledby="judul">
       <div className={s.inner}>
-        <div className={s.copy}>
+        <motion.div className={s.copy} style={quiet?{}:{y:drift}}>
           <h1 id="judul">Cari sponsor UMKM untuk acara kampus</h1>
           <p>Isi kebutuhan acaramu. Agen AI mencari mitra yang cocok dan menyimulasikan tawar-menawarnya sebelum kamu menghubungi UMKM.</p>
           <div className={s.actions}>
             <Link href="/dashboard" className={s.primary}>Cari sponsor</Link>
-            <a href="#cara-kerja" className={s.secondary}>Lihat cara kerja</a>
+            <Link href="/dashboard/demo" className={s.secondary}>Coba demo</Link>
           </div>
-        </div>
-        <div className={s.display}>
-          <motion.div className={s.tilt} style={quiet ? {} : { rotate, y }}>
+        </motion.div>
+        <div data-ticket className={s.display}>
+          <motion.div className={s.tilt} style={quiet ? {} : { rotate, y, scale:zoom }}>
             <Ticket />
           </motion.div>
         </div>

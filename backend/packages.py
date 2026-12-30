@@ -14,7 +14,8 @@ else:
 
 MAX_PACKAGES = 3
 CATEGORIES = {
-    "Konsumsi": "kopi minuman minum konsumsi kafe makanan makan nasi ayam katering es teh snack roti kudapan kue salad jus",
+    "Minuman": "kopi minuman minum kafe es teh",
+    "Konsumsi": "konsumsi makanan makan nasi ayam katering snack roti kudapan kue salad jus",
     "Percetakan": "percetakan cetak sertifikat spanduk banner",
     "Hadiah": "hadiah doorprize laundry cuci potong rambut servis motor kacamata",
     "Tempat": "ruang rapat coworking",
@@ -77,6 +78,12 @@ def check_split(goal, items):
         raise ValueError("Jumlah barang berubah")
     if len(result) == 1:
         return [(result[0][0], goal)]
+    # Validate source clauses as units. Comparing bags of numbers loses their owners.
+    def clauses(text):
+        return sorted(" ".join(part.lower().split()) for part in
+                      re.split(r"[,;.\n&]|\b(?:dan|serta|plus)\b", text, flags=re.I) if part.strip())
+    if sorted(c for _, part in result for c in clauses(part)) != clauses(goal):
+        raise ValueError("Pasangan jumlah dan produk berubah")
     return result
 
 
@@ -125,7 +132,11 @@ def make_cases(brief, catalog):
             logging.warning("Pemecahan paket Gemini gagal (%s %s): %s. Menggunakan aturan.",
                             type(exc).__name__, getattr(exc, "code", ""),
                             str(getattr(exc, "message", None) or exc)[:300])
-    parts = parts or split_rules(brief.goal)
+    local = split_rules(brief.goal)
+    if not parts or len(parts) < len(local):
+        parts, by = local, "aturan lokal"
+    # Short product codes such as HT need a valid standalone brief.
+    parts = [(name, goal if len(goal) >= 3 else "Butuh " + goal) for name, goal in parts]
     briefs = [brief.model_copy(update={
         "goal": goal, "request_id": brief.request_id if i == 0 else uuid5(brief.request_id, str(i))})
         for i, (_, goal) in enumerate(parts)]

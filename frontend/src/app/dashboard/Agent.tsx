@@ -102,11 +102,13 @@ export default function Agent() {
       <span className={s.sr}>Memuat ruang sponsor</span><i/><i/><i/><i/></div>}
     {info && !session && <div className={s.login}>
       <h1>Masuk ke ruang sponsor</h1>
+      <p>Panitia dan pemilik UMKM menggunakan kode masing-masing untuk meninjau draf yang sama.</p>
       <form onSubmit={e=>{e.preventDefault();load(String(new FormData(e.currentTarget).get("key")).trim());}}>
         <label>Kode akses<input type="password" required name="key" autoComplete="current-password"/>
           <small>Minta kode ke pengelola. Kode dilupakan saat halaman ditutup.</small></label>
         <button disabled={pending} className={s.dark}>Masuk</button>
       </form>
+      <Link className={s.demoLink} href="/dashboard/demo">Coba demo tanpa kode →</Link>
     </div>}
     {session && page==="new" && committee && <>
       <h1>Cari sponsor</h1>
@@ -118,6 +120,13 @@ export default function Agent() {
       <button disabled={pending} onClick={()=>load(session.key)}><RefreshCw size={15}/> Muat ulang</button>
     </div>}
     {session && page==="history" && <>
+      <div className={s.summary}>
+        {[
+          ["Perlu keputusanmu",session.items.filter(r=>r.status==="menunggu"&&!r.approvals.includes(session.role)).length],
+          ["Dalam pelaporan",session.items.filter(r=>r.status==="terbit").length],
+          ["Selesai",session.items.filter(r=>r.status==="selesai").length]
+        ].map(([title,count])=><div key={title}><strong>{count}</strong>{title}</div>)}
+      </div>
       <div className={s.history}>
         {session.items.length===0 && <p>Belum ada pengajuan.</p>}
         {session.items.map(r=><button key={r.id} disabled={pending} onClick={()=>navigate("case",r.id)}>
@@ -132,7 +141,9 @@ export default function Agent() {
       siblings={committee && item.group && item.group.total>1 ? session.items
         .filter(r=>r.group?.id===item.group!.id).sort((a,b)=>a.group!.index-b.group!.index) : []}
       open={id=>navigate("case",id)} demo={!!info?.demo} act={submit}
-      edit={()=>navigate("new","",{...item.brief,goal:item.group?.goal ?? item.brief.goal})}/>}
+      edit={remaining=>navigate("new","",remaining && item.offer
+         ? {...item.brief,goal:remaining,excluded:[...new Set([...(item.brief.excluded ?? []),item.offer.id])]}
+         : {...item.brief,goal:item.group?.goal ?? item.brief.goal})}/>}
     {info?.demo && <p className={s.disclaimer}>Demo dengan data contoh. Tidak ada pesan atau pembayaran yang dikirim.</p>}
   </div>;
 }

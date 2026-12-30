@@ -59,6 +59,47 @@ class Flow(unittest.TestCase):
         self.assertEqual(case["options"][0]["id"], "umkm-01")
         return self.act(case, "pilih", partner_id="umkm-01")
 
+    def test_precise_quantities(self):
+        self.assertEqual(wanted("10 cup kopi dan 5 voucher", "umkm-01"), [10, 5])
+        self.assertEqual(wanted("20 cup kopi tanpa voucher", "umkm-01"), [20, 0])
+        self.assertEqual(wanted("2 HT dan 1 proyektor", "umkm-15"), [2, 1])
+        self.assertEqual(len(split_rules("40 kotak nasi, 20 gelas kopi")), 2)
+        with self.assertRaises(ValueError):
+            check_split("40 nasi, 2 spanduk", [{"name":"Nasi", "goal":"2 nasi"},
+                        {"name":"Cetak", "goal":"40 spanduk"}])
+
+    def test_short_product_and_radius(self):
+        self.create(goal="40 nasi, HT")
+        cases = self.client.get(self.url, headers=auth(ADMIN)).json()["items"]
+        ht = next(c for c in cases if "HT" in c["brief"]["goal"])
+        self.assertEqual(self.act(ht, "pilih", partner_id="umkm-15")["status"], "menunggu")
+        self.assertFalse(self.create(goal="20 kopi", radius_m=150)["options"])
+        self.assertTrue(self.create(goal="20 kopi", radius_m=200)["options"])
+
+    def test_remaining_and_revision(self):
+        case = self.create(goal="100 kotak nasi", people=200, facilities=["mc","distribusi","logo","sosial"])
+        deal = self.act(case, "pilih", partner_id="umkm-03")
+        self.assertEqual(deal["offer"]["demand"], [100])
+        self.assertEqual(deal["offer"]["goods"], [15])
+        self.act(deal, "revisi", goods=[12], cash=30000, note="Tes", status=422)
+        self.assertFalse(self.create(goal="85 kotak nasi", excluded=["umkm-03"])["options"])
+        case = self.create(goal="10 kopi tanpa voucher")
+        deal = self.act(case, "pilih", partner_id="umkm-01")
+        self.act(deal, "revisi", goods=[10,1], cash=0, note="Tes", status=422)
+
+    def test_review_and_finish(self):
+        key = KEYS["umkm-01"]
+        c = self.act(self.act(self.choose(), "setuju"), "setuju", key)
+        c = self.act(c, "bukti", index=0, link="https://example.org/1")
+        self.act(c, "validasi", index=0, status=403)
+        c = self.act(c, "perbaiki", key, index=0, note="Logo buram")
+        self.act(c, "validasi", key, index=0, status=409)
+        for i in range(len(c["evidence"])):
+            c = self.act(c, "bukti", index=i, link="https://example.org/2")
+            c = self.act(c, "validasi", key, index=i)
+            self.act(c, "bukti", index=i, link="https://example.org/3", status=409)
+        self.assertEqual(c["status"], "selesai")
+
     def test_all_partners_and_caps(self):
         available = ["stan","mc","logo","sosial","distribusi","presentasi","banner"]
         for p, query in zip(DATA_UMKM, "kopi spanduk ayam laundry coworking kaos teh dokumentasi roti rambut motor kacamata pulpen salad proyektor".split(), strict=True):

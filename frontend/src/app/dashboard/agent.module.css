@@ -148,3 +148,27 @@
   .option{break-inside:avoid}
   .workspace h1{font-size:25pt}
 }
+
+.fields select{background:white;padding:12px;border:1px solid #bbc6bc;border-radius:9px;color:inherit}
+.coverage,.summary{display:grid;gap:14px;background:#eff3e8;padding:18px;border-radius:14px;margin-block:18px}
+.coverage progress,.slider{display:block;width:100%;accent-color:var(--forest);margin:8px 0;height:10px}
+.coverage small{color:#46594f}
+.summary{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));padding:24px}
+.summary strong{display:block;font-size:32px;letter-spacing:-.04em}
+.proof form{flex-wrap:wrap}
+.proof form input{flex:1 1 180px}
+.demoLink,.back{display:inline-block;margin-top:18px;font-weight:650;cursor:pointer}
+a.demoLink,.back{text-decoration:underline;text-underline-offset:5px}
+.slider{height:32px;cursor:pointer}
+.option p+h3{margin-top:24px}
+.login{max-width:540px;margin:6vh auto;padding:clamp(22px,4vw,48px);border-radius:20px;background:white;border:1px solid var(--border);border-top:6px solid var(--lime)}
+.login p{color:#53665c;margin-top:14px}
+.login form{max-width:none}
+@media print{.workspace .coverage{display:none}}
+
+.compare {overflow:auto;margin-top:20px}
+.compare table {width:100%;text-align:left;font-size:14px}
+.compare caption{text-align:left;font-weight:650;margin-bottom:8px}
+.compare :is(th,td){border-bottom:1px solid var(--border);padding:10px 4px}
+.compare :is(th,td):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+@media print{.workspace .edit{display:none}}

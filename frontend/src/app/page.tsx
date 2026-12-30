@@ -1,3 +1,4 @@
+import Mascot from "@/components/landing/Mascot";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import Navbar, { Brand } from "@/components/layout/Navbar";
@@ -9,7 +10,7 @@ const questions = [
   ["Apa saja yang bisa dibarter?", "Panitia bisa menawarkan stan, logo di materi acara, atau penyebutan nama usaha. Sebagai gantinya, mitra bisa mendukung lewat makanan, cetak spanduk, jasa, atau voucer."],
   ["Apakah Sokong langsung menghubungi UMKM?", "Pencarian tidak mengirim pesan. Saat kamu mengajukan draf, mitra dapat melihatnya di ruang sponsor. Kedua pihak perlu menyetujui versi yang sama."],
   ["Apakah angka di tiket sudah pasti diterima?", "Angka pada tiket adalah contoh batas dukungan tunai. Nilai akhirnya perlu disepakati kedua pihak. Diskon dan produk dicatat terpisah dari uang tunai."],
-  ["Bagaimana cara mencoba tanpa akun?", "Buka aplikasi dan pilih Katalog untuk latihan. Gunakan kode akses dari pengelola untuk mengajukan draf di ruang sponsor."],
+  ["Bagaimana cara mencoba tanpa akun?", "Pilih Coba demo untuk berlatih tanpa kode akses. Gunakan kode akses dari pengelola untuk mengajukan draf di ruang sponsor."],
 ];
 
 export default function Home() {
@@ -44,6 +45,7 @@ export default function Home() {
       <footer className={s.footer}>
         <Brand/><span>Tech League · GDGoC IPB</span>
       </footer>
+      <Mascot/>
     </div>
   );
 }

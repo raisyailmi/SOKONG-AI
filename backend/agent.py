@@ -11,9 +11,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 if __package__:
-    from .valuation import exposure, fair_terms, limit, wanted, with_terms
+    from .valuation import requested, exposure, fair_terms, limit, wanted, with_terms
 else:
-    from valuation import exposure, fair_terms, limit, wanted, with_terms
+    from valuation import requested, exposure, fair_terms, limit, wanted, with_terms
 
 Facility = Literal["stan", "mc", "logo", "sosial", "distribusi", "presentasi", "banner"]
 
@@ -29,6 +29,8 @@ class Brief(BaseModel):
     target: int = Field(strict=True, ge=100000, le=500000)
     facilities: list[Facility] = Field(max_length=7)
     use_ai: bool = False
+    excluded: list[str] = Field(default_factory=list, max_length=15)
+    radius_m: int | None = Field(default=None, ge=1, le=10000)
 
 
 # Fasilitas wajib dan istilah pencarian dari 15 entri contoh. Profil yang belum
@@ -78,7 +80,11 @@ def search_partners(brief, catalog, keywords):
     query = original or (words(keywords) & vocab) or words(brief.goal)
     ranked, blocked = [], []
     for p in catalog:
-        if p["id"] not in PROFILES:
+        if p["id"] in brief.excluded or p["id"] not in PROFILES:
+            continue
+        match = re.match(r"(\d+)\s*meter", p.get("jarak_kampus", ""))
+        distance = int(match[1]) if match else 0
+        if brief.radius_m and (not distance or distance > brief.radius_m):
             continue
         needs, tags = PROFILES[p["id"]]
         hits = query & (words(tags) | (words(p["opsi_barter"])))
@@ -93,9 +99,9 @@ def search_partners(brief, catalog, keywords):
         if cap < 100000:
             continue
         # Urutan leksikografis dapat diuji. Tidak menampilkan persentase kecocokan semu.
-        rank = (len(hits), len(fit), min(brief.target, cap))
+        rank = (len(hits), len(fit), min(brief.target, cap), -(distance or 100000))
         ranked.append((rank, {"id": p["id"], "name": p["nama_usaha"], "cap": cap,
-                              "hits": sorted(hits), "audience_hits": sorted(fit),
+                              "distance": p.get("jarak_kampus"), "hits": sorted(hits), "audience_hits": sorted(fit),
                               "barter": p["opsi_barter"], "return_for": p["kebutuhan_promosi"],
                               "needs": needs.split()}))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
@@ -115,7 +121,7 @@ def negotiate(brief, candidates, ids):
         goods, cash = fair_terms(brief.people, p["id"], p["needs"], ask,
                                  min(brief.target, limit(p["cap"], p["needs"], p["needs"])))
         offers.append(with_terms({"people": brief.people, "target": brief.target},
-                                 {**p, "ask": ask}, p["needs"], goods, cash))
+                                 {**p, "ask": ask, "demand": requested(brief.goal, p["id"])}, p["needs"], goods, cash))
     return offers
 
 

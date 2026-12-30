@@ -5,11 +5,12 @@ import s from "./agent.module.css";
 
 type Props = {
   item: RecordData; role: Role; pending: boolean; demo: boolean;
-  act: (action:Decision)=>void; edit: ()=>void;
+  act: (action:Decision)=>void; edit: (remaining?:string)=>void;
   siblings: RecordData[]; open: (id:string)=>void;
 };
 
 const steps: Record<string,string> = {
+  validasi:"Bukti diterima", perbaiki:"Perbaikan bukti", selesai:"Kerja sama selesai",
   split_needs:"Pecah kebutuhan", search_partners:"Periksa kebutuhan", negotiate:"Hitung tawaran", prepare_draft:"Susun pilihan",
   fallback:"Beralih ke aturan", runding:"Rundingkan syarat", pilih:"Ajukan draf", setuju:"Catat persetujuan", revisi:"Tawar ulang",
   tolak:"Hentikan proses", terbit:"Terbitkan kesepakatan", bukti:"Catat bukti",
@@ -121,10 +122,32 @@ function Decisions({item,role,pending,act}:Props) {
   </>;
 }
 
+function Coverage({offer,confirmed}:{offer:Offer;confirmed:boolean}) {
+  if(!offer.demand || !offer.value) return null;
+  return <div className={s.coverage}>
+    {offer.value.goods.map((g,i)=>{
+      const target=offer.demand?.[i] ?? 0;
+      if(!target) return null;
+      const left=Math.max(0,target-g.qty);
+      return <div key={g.item}>
+        <div className={s.row}><strong>{g.item}</strong><span>{g.qty} / {target}</span></div>
+        <progress aria-label={g.item} value={Math.min(target,g.qty)} max={target}/>
+        <small>{confirmed?"Disepakati":"Usulan"} · {left?"Kurang "+left+" unit":"Jumlah tercapai"}</small>
+      </div>;
+    })}
+    <small>Jika jumlah tidak disebutkan, acuan memakai stok contoh.</small>
+  </div>;
+}
+
 export default function Deal(props:Props) {
   const {item,act,pending,role,edit,demo,siblings,open}=props;
   const o=item.offer;
   const event=item.brief;
+  const confirmed=item.status==="terbit" || item.status==="selesai";
+  const remaining=o?.value?.goods.flatMap((g,i)=>{
+    const missing=(o.demand?.[i] ?? 0)-g.qty;
+    return missing>0 ? [missing+" "+g.item] : [];
+  }).join(", ");
   const worth=Object.values(item.exposure ?? {}).reduce((a,b)=>a+b,0);
   return <div className={s.spread}>
     <div>
@@ -136,13 +159,23 @@ export default function Deal(props:Props) {
       {!o ? <>
         {item.talk && <Conversation talk={item.talk}/>}
         <div className={s.row}><h2>{item.options.length? "Mitra yang cocok":"Belum ada mitra yang cocok"}</h2>
-          <button onClick={edit} className={s.edit}><RotateCcw size={15}/> Ubah kebutuhan</button></div>
+          <button onClick={()=>edit()} className={s.edit}><RotateCcw size={15}/> Ubah kebutuhan</button></div>
+        {item.options.length>1 && <div className={s.compare}>
+          <table><caption>Perbandingan tawaran awal</caption>
+            <thead><tr><th>Mitra</th><th>Tunai</th><th>Barter</th></tr></thead>
+            <tbody>{item.options.map(p=><tr key={p.id}>
+              <td>{p.name}</td><td>{rp(p.cash)}</td><td>{rp(p.value?.barter_total ?? 0)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
         {item.options.length>0 && <p className={s.hint}>Setelah agen sepakat, pilihan terkunci dan mitra itu bisa melihat data acaramu.</p>}
         {item.options.length===0 && <p>Coba jelaskan produk yang kamu cari atau periksa fasilitas yang tersedia.</p>}
         {item.options.map((p,i)=><article className={s.option} key={p.id}>
           <h3>{p.name} {i===0 && item.options.length>1 && <span className={s.badge}>Disarankan</span>}</h3>
+          {p.distance && <small>{p.distance} · data contoh</small>}
           <p>Cocok untuk {[...p.hits,...p.audience_hits].join(", ")}</p>
           <dl><dt>Barter</dt><dd>{p.barter}</dd><dt>Imbalan</dt><dd>{p.return_for}</dd></dl>
+          <Coverage offer={p} confirmed={false}/>
           {p.value && <Valuation value={p.value} cash={p.cash}/>}
           <Total label="Perkiraan sebelum tawar-menawar" offer={p}/>
           <button className={s.dark} disabled={pending} onClick={()=>act({action:"pilih",partner_id:p.id})}>
@@ -154,28 +187,43 @@ export default function Deal(props:Props) {
       </> : <>
         <article className={s.option}>
           <h2>{o.name}</h2>
-          <p>{item.status==="terbit"?"Kesepakatan":"Draf"}{demo?" uji coba":""} v{item.version}, nomor {item.id.slice(0,8).toUpperCase()}. {labels[item.status]}.</p>
+          <p>{confirmed?"Kesepakatan":"Draf"}{demo?" uji coba":""} v{item.version}, nomor {item.id.slice(0,8).toUpperCase()}. {labels[item.status]}.</p>
           <dl><dt>Barter</dt><dd>{o.barter}</dd><dt>Imbalan</dt><dd>{o.return_for}</dd></dl>
+          <Coverage offer={o} confirmed={confirmed}/>
+          {confirmed && role==="panitia" && remaining && <button className={s.edit}
+            onClick={()=>edit(remaining)}>Cari mitra lain untuk sisa kebutuhan →</button>}
           {o.value && <Valuation value={o.value} cash={o.cash}/>}
           <Total label="Nilai dukungan UMKM" offer={o}/>
           {item.status==="ditolak"?<p>Alasannya ada di Jejak aktivitas.</p>:
-            <Decisions {...props} key={item.rev}/>}
+            <Decisions {...props} key={role+item.rev}/>}
         </article>
         {item.talk && <Conversation talk={item.talk}/>}
-        {item.status==="terbit" && <>
+        {confirmed && <>
           <button type="button" className={s.dark} onClick={()=>window.print()}><Printer size={17}/> Cetak / simpan PDF</button>
           <section className={s.proof}><h2>Bukti promosi</h2>
+            <strong>{item.evidence.filter(e=>e.state==="diterima").length} dari {item.evidence.length} diterima</strong>
             <p>Tautan harus HTTPS dan bisa dibuka kedua pihak. Isinya tidak diperiksa sistem.</p>
             {item.evidence.map((proof,i)=><div key={proof.label}>
               <strong>{proof.label}</strong>
               {proof.link && <a target="_blank" rel="noopener noreferrer" href={proof.link}>Buka bukti</a>}
-              {role==="panitia" ? <form onSubmit={e=>{
+              {proof.state==="perbaiki" && <p>Perlu perbaikan · {proof.note}</p>}
+              {proof.state==="diterima" ? <span className={s.badge}>Diterima</span> :
+              role==="panitia" ? <form onSubmit={e=>{
                 e.preventDefault();
                 act({action:"bukti",index:i,link:String(new FormData(e.currentTarget).get("link"))});
               }}><input required name="link" type="url" pattern="https://.+" defaultValue={proof.link || ""}
                  aria-label={proof.label} placeholder="https://…"/>
                  <button className={s.dark} disabled={pending}>Simpan</button></form>:
-                 !proof.link && <p>Menunggu tautan dari panitia.</p>}
+                 !proof.link || proof.state==="perbaiki" ? <p>Menunggu bukti dari panitia.</p> :
+                  <form onSubmit={e=>{
+                    e.preventDefault();
+                    act({action:"perbaiki", index:i, note:String(new FormData(e.currentTarget).get("note"))});
+                  }}>
+                    <button type="button" disabled={pending} className={s.dark}
+                      onClick={()=>act({action:"validasi", index:i})}>Terima bukti</button>
+                    <input name="note" aria-label={"Alasan perbaikan "+proof.label} required maxLength={240} placeholder="Alasan perbaikan"/>
+                    <button type="submit" disabled={pending} className={s.edit}>Minta perbaikan</button>
+                  </form>}
             </div>)}
           </section>
         </>}

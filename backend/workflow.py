@@ -26,7 +26,7 @@ else:
 class Action(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     rev: int = Field(strict=True, ge=1)
-    action: Literal["pilih", "setuju", "tolak", "revisi", "bukti"]
+    action: Literal["pilih", "setuju", "tolak", "revisi", "bukti", "validasi", "perbaiki"]
     partner_id: str | None = None
     cash: int | None = Field(default=None, strict=True, ge=0, le=500000)
     goods: list[int] | None = Field(default=None, max_length=5)
@@ -75,9 +75,9 @@ def view(case, user):
     check_access(case, user)
     if user == "panitia":
         return case
-    return {**case, "options": [], "blocked": [],
+    return {**case, "group": None, "options": [], "blocked": [],
             "log": [item for item in case["log"] if item["action"] in
-                    ("runding", "pilih", "setuju", "revisi", "tolak", "terbit", "bukti")]}
+                    ("runding", "pilih", "setuju", "revisi", "tolak", "terbit", "bukti", "validasi", "perbaiki", "selesai")]}
 
 
 @contextmanager
@@ -145,13 +145,30 @@ def apply_action(case, cmd, user, talk=None):
         else:
             who_left = "panitia" if end["by"] == "panitia" else pick["name"]
             trace(case, "runding", f"Belum ada titik temu dengan {pick['name']}. Agen {who_left} mundur.")
+    elif action in ("validasi", "perbaiki"):
+        require(role == "mitra", "Hanya mitra yang meninjau bukti.", 403)
+        require(case["status"] == "terbit", "Kesepakatan belum terbit.")
+        require(cmd.index is not None and cmd.index < len(case["evidence"]), "Bukti tidak ditemukan.", 422)
+        item = case["evidence"][cmd.index]
+        require(item["link"] and item.get("state", "dikirim") == "dikirim", "Bukti belum siap ditinjau.")
+        if action == "perbaiki":
+            require(cmd.note, "Tulis alasan perbaikan.", 422)
+            item.update(state="perbaiki", note=cmd.note)
+            trace(case, action, f'Mitra meminta perbaikan {item["label"]}. {cmd.note}')
+        else:
+            item.update(state="diterima", note="")
+            trace(case, action, f'Mitra menerima {item["label"]}.')
+            if all(e.get("state") == "diterima" for e in case["evidence"]):
+                case["status"] = "selesai"
+                trace(case, "selesai", "Semua bukti diterima mitra. Kerja sama selesai.")
     elif action == "bukti":
         require(role == "panitia", "Hanya panitia yang mengirim bukti.", 403)
         require(case["status"] == "terbit", "Draf belum disetujui kedua pihak.")
         require(cmd.link and cmd.link.scheme == "https" and cmd.index is not None
                 and cmd.index < len(case["evidence"]), "Pilih kewajiban dan tautan HTTPS.", 422)
         item = case["evidence"][cmd.index]
-        item["link"] = str(cmd.link)
+        require(item.get("state") != "diterima", "Bukti telah disetujui.")
+        item.update(link=str(cmd.link), state="dikirim", note="")
         trace(case, action, f"Panitia menyimpan tautan untuk {item['label']}.")
     else:
         require(case["status"] == "menunggu", "Draf sudah ditutup atau belum dipilih.")
@@ -165,14 +182,18 @@ def apply_action(case, cmd, user, talk=None):
                     "Jumlah melewati batas tunai.", 422)
             stock = [qty for _, qty, _ in BARTER.get(offer["id"], [])]
             before = offer.get("goods") or stock
+            stock = offer.get("ask") or stock
             goods = before if cmd.goods is None else cmd.goods
             require(len(goods) == len(stock) and all(0 <= q <= top for q, top in zip(goods, stock)),
-                    "Jumlah barang melewati persediaan mitra.", 422)
+                    "Jumlah barang melewati kebutuhan atau stok mitra.", 422)
             require(cmd.note and (cmd.cash, goods) != (offer["cash"], before), "Ubah nilai dan tulis alasan.", 422)
             require(cmd.cash or any(goods), "Isi barang atau tunai.", 422)
             revised = with_terms(case["brief"], offer, offer["needs"], goods, cmd.cash)
             require(revised["value"]["support_total"] <= ceiling(case["brief"]["people"], offer["needs"]),
                     "Dukungan UMKM melewati 1,5 kali nilai promosi. Kurangi barang atau tunai.", 422)
+            value = revised["value"]
+            require(not cmd.cash or value["barter_total"] <= value["exposure_total"],
+                    "Nilai barang melebihi promosi. Atur tunai ke nol atau kurangi barang.", 422)
             amounts = f"{describe(offer, before, offer['cash'])} menjadi {describe(offer, goods, cmd.cash)}"
             case.update(offer=revised, approvals=[], version=version + 1)
             trace(case, action, f"{role.capitalize()} mengusulkan v{version+1}, "
@@ -231,6 +252,8 @@ def router_for(catalog):
                 case = load(sql, uid)
         # Paket pertama memakai ID permintaan. Teks kebutuhan lengkap disimpan di group.
         original = {**case["brief"], "goal": case.get("group", case["brief"])["goal"]}
+        original.setdefault("radius_m", None)
+        original.setdefault("excluded", [])
         require(original == brief.model_dump(mode="json"), "ID pencarian sudah digunakan.")
         return case
 
