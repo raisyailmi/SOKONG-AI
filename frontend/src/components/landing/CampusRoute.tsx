@@ -9,14 +9,12 @@ export default function CampusRoute({ category }: { category: string }) {
     target: frame,
     offset: ["start end", "center center"],
   });
-  const crop = useTransform(scrollYProgress, [0, 1], ["inset(0% 6% 0% 6%)", "inset(0% 0% 0% 0%)"]);
   const rise = useTransform(scrollYProgress, [0, 1], [38, 0]);
   const travel = useTransform(scrollYProgress, [0, 1], [0, 270]);
   const sign = category === "Minuman" ? "KOPI" : category === "Konsumsi" ? "NASI" : "CETAK";
 
   return (
-    <motion.div ref={frame} className="sk-land" aria-hidden="true"
-      style={quiet ? {} : { clipPath: crop }}>
+    <div ref={frame} className="sk-land" aria-hidden="true">
       <svg viewBox="0 0 1440 290" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
         <defs>
           <pattern id="sk-grid" width="18" height="42" patternUnits="userSpaceOnUse">
@@ -88,6 +86,6 @@ export default function CampusRoute({ category }: { category: string }) {
           <motion.g style={{ x: quiet ? 130 : travel }}><use href="#sk-bike" stroke="#f8f7f2" strokeWidth="2.3" /></motion.g>
         </g>
       </svg>
-    </motion.div>
+    </div>
   );
 }

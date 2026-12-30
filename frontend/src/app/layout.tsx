@@ -35,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="id"
+      lang="id" data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} ${jakarta.variable} antialiased`}
     >
       <body>{children}</body>

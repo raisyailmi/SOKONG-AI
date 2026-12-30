@@ -66,32 +66,6 @@ a:focus-visible {
   margin-inline: auto;
 }
 
-/* Perforasi voucher */
-
-.ticket-divider {
-  position: relative;
-  border-top: 2px dashed rgb(255 255 255 / 30%);
-}
-
-.ticket-divider::before,
-.ticket-divider::after {
-  content: "";
-  position: absolute;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--background);
-  top: -17px;
-}
-
-.ticket-divider::before {
-  left: -16px;
-}
-
-.ticket-divider::after {
-  right: -16px;
-}
-
 /* Tekstur barcode voucher */
 
 .ticket-barcode {
@@ -120,15 +94,10 @@ a:focus-visible {
     scroll-behavior: auto;
   }
 }
-/* Landing page. Scroll stays native; links lead straight to each exercise. */
-.sk-intro {
-  min-height: clamp(530px, 73svh, 830px);
-  padding-block: clamp(36px, 6vh, 82px);
-}
-.sk-title { font-size: clamp(2rem, min(6vw, 10.8vh), 5.3rem); word-spacing: .064em; }
-.sk-ticket h2, .sk-tutorial h2, .sk-paper h3 { word-spacing: .055em; }
-.sk-intro, .sk-chapters { width: min(90%, 1280px); }
-.sk-next, .sk-tutorial a {
+/* Simulasi barter di ruang panitia */
+.sk-tutorial h2, .sk-paper h3 { word-spacing: .055em; }
+.sk-chapters { width: min(90%, 1280px); }
+.sk-tutorial a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -138,9 +107,7 @@ a:focus-visible {
   font-weight: 600;
   color: var(--forest);
 }
-.sk-next:hover, .sk-tutorial a:hover { text-decoration: underline; text-underline-offset: 5px; }
-.sk-next svg { transform: rotate(45deg); }
-.sk-ticket { perspective: 900px; }
+.sk-tutorial a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .sk-land {
   display: grid;
   color: var(--forest);
@@ -150,7 +117,7 @@ a:focus-visible {
 }
 .sk-land svg { display: block; width: max(100%, 840px); max-width: none; height: auto; }
 .sk-story { color: var(--background); background: var(--forest); margin-top: -1px; }
-.sk-story :focus-visible, .sk-ticket :focus-visible { outline-color: var(--lime); }
+.sk-story :focus-visible { outline-color: var(--lime); }
 .sk-chapters { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; }
 .sk-tutorial { max-width: 555px; }
 .sk-tutorial section {
@@ -244,22 +211,14 @@ a:focus-visible {
   .sk-desk { display: none; }
   .sk-tutorial { max-width: 680px; margin: auto; }
   .sk-tutorial section { min-height: auto; padding-block: 54px; }
-  .sk-ticket { transform: none !important; }
-  .sk-land { clip-path: none !important; }
 }
 @media (max-width: 1023px) {
-  .sk-intro { max-width: 680px; }
-  .sk-title { font-size: clamp(2.32rem, 11.3vw, 4.45rem); }
   .sk-land svg { width: 135%; }
-  .sk-ticket { max-width: 500px; }
-  .sk-options button { min-height: 44px; padding: 8px 11px; font-size: .84rem; gap: 6px; }
 }
-@media (max-width: 440px) {
-  .sk-options { gap: 6px; }
-  .sk-options button { font-size: .78rem; padding-inline: 9px; }
-  .sk-options svg { display: none; }
-  .sk-ticket .ticket-barcode { width: 64px; }
-  .sk-intro .sk-next { margin-top: 10px; }
+@media (min-width: 1024px) and (max-height: 740px) {
+  .sk-paper { padding: 22px 24px; font-size: .94rem; }
+  .sk-paper h3 { margin-block: 15px 10px; }
+  .sk-paper p, .sk-paper .sk-edge:last-child { margin-top: 12px; }
 }
 .sk-terms, .sk-unit { isolation: isolate; position: relative; }
 .sk-marker {
