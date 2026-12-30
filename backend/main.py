@@ -19,7 +19,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-with open("umkm_data.json", "r", encoding="utf-8") as f:
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(BASE_DIR, "umkm_data.json"), "r", encoding="utf-8") as f:
     DATA_UMKM = json.load(f)
 
 class RequestNegosiasi(BaseModel):
