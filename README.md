@@ -1,2 +1,97 @@
-# SOKONG-AI
-SOKONG — Autonomous AI Agent for micro-sponsorship &amp; barter negotiation matching campus events with local MSMEs (UMKM) | GDGoC IPB Hackathon.
+# SOKONG AI
+
+SOKONG membantu koordinator sponsor acara kampus mencari mitra UMKM. Panitia menyebutkan kebutuhan, target tunai, dan fasilitas promosi yang sanggup diberikan. Sistem menyiapkan pilihan, lalu panitia dan UMKM meninjau draf yang sama.
+
+Contoh kerja untuk Tech League GDGoC IPB. Gunakan data fiktif. Penerbitan di aplikasi hanya mencatat hasil uji. Tidak ada pembayaran, pengiriman pesan ke luar aplikasi, verifikasi identitas, atau tanda tangan digital.
+
+## Fitur dan batas kendali
+
+- `/` memuat pengantar dengan tiket dua sisi dan ilustrasi.
+- `/dashboard` memuat formulir acara, target Rp100.000 sampai Rp500.000, rekomendasi hingga tiga mitra, riwayat dan peran terpisah.
+- Panitia memilih satu mitra per pencarian. Kedua pihak boleh menolak, mengubah nominal dalam batas paket, atau menyetujui. Revisi membatalkan semua suara versi lama.
+- Setelah kedua persetujuan, aplikasi mengunci syarat, membuka cetak PDF dan membuat daftar bukti menurut promosi. Panitia menambahkan tautan HTTPS. Mitra dapat membukanya. Sistem tidak memeriksa isi tautan.
+- `/dashboard/katalog` adalah latihan mandiri dari versi awal. Centang dan hasil cetaknya tidak dapat menerbitkan kesepakatan. Formulir agen bisa mengimpor hingga 800 karakter dari berkas TXT. Salin ringkasan PDF atau Word secara manual.
+
+## Menjalankan di Windows
+
+Siapkan Git, Node.js 22 LTS dengan npm, Python 3.12 dan dua terminal PowerShell di akar repositori. Koneksi internet diperlukan saat memasang dependensi dan memuat font Google untuk build awal. Kunci Gemini opsional.
+
+Terminal pertama menjalankan API dan tes dengan database sementara untuk tes.
+
+```powershell
+Set-Location backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest -v
+$env:SOKONG_DEMO = '1'
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+Terminal kedua menjalankan antarmuka. Jika dependensi frontend sudah sesuai lockfile, lewati langkah npm ci.
+
+```powershell
+Set-Location frontend
+npm ci
+$env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:8000'
+npm run dev
+```
+
+Buka [ruang sponsor](http://localhost:3000/dashboard) dan [dokumentasi FastAPI](http://127.0.0.1:8000/docs). Jika port berbeda, sesuaikan kedua alamat API dan asal frontend. Hentikan server dengan Ctrl+C. Jalankan `npm run lint` dan `npm run build` di folder frontend untuk pemeriksaan produksi.
+
+## Skenario latihan dua menit
+
+1. Gunakan contoh festival dengan 200 peserta, target Rp300.000, kebutuhan konsumsi dan fasilitas MC serta pembagian brosur. Biarkan Gemini nonaktif untuk mengikuti contoh ini persis.
+2. Cari paket. Baca hasil penyaringan dan jejak tindakan. Pilih Ayam Geprek Juara Kos. Dana dibatasi Rp250.000. Angka Rp1.250 per peserta tidak mencakup 40 kotak makan.
+3. Ajukan dan setujui sebagai panitia. Pastikan status masih menunggu dan belum muncul tombol cetak.
+4. Pilih **Buka sebagai UMKM**. Tawar ulang menjadi Rp200.000 dan tulis alasan. Kedua suara kembali kosong. Setujui v2 sebagai UMKM, pindah ke panitia dan setujui v2 yang sama.
+5. Periksa nominal Rp1.000 per peserta, dua bukti promosi dan tombol cetak. Muat ulang halaman dan buka **Riwayat**. Draf masih tersimpan.
+6. Buat pencarian lain untuk kopi tanpa stan. Hasil menjelaskan fasilitas yang kurang. Aktifkan stan dan MC, lalu cari lagi. Untuk mencoba penolakan, gunakan draf baru.
+
+## Teknologi dan arsitektur
+
+Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berkomunikasi dengan FastAPI dan Pydantic. Penyimpanan menggunakan SQLite lokal atau PostgreSQL dengan psycopg. Katalog uji ada di `backend/umkm_data.json`. Konfigurasi promosi wajib untuk setiap ID ada di `PROFILES` dalam `backend/agent.py`.
+
+| Berkas | Yang perlu dipahami tim |
+| --- | --- |
+| `frontend/src/app/dashboard/BriefForm.tsx` | Mengambil profil acara, batas, dan persetujuan penggunaan Gemini. |
+| `frontend/src/app/dashboard/Agent.tsx` dan `api.ts` | Menangani sesi, permintaan API, daftar kasus dan pergantian tampilan. |
+| `frontend/src/app/dashboard/Deal.tsx` | Menampilkan rincian paket, tugas manusia, jejak tindakan dan bukti. |
+| `backend/main.py` | Memuat data, mengatur CORS, memasang router dan menyediakan simulasi katalog lama. |
+| `backend/agent.py` | Menjalankan alat terpisah, membatasi pilihan model, dan menyiapkan rekomendasi. |
+| `backend/workflow.py` | Memeriksa identitas, status, versi, kedua persetujuan dan penulisan atomik. |
+| `backend/test_workflow.py` | Menguji 15 mitra, peran, kasus kosong, konflik dua tab, revisi, penolakan, penyimpanan, dan respons alat tiruan. |
+
+### Cara membaca kode agen
+
+Mulailah dari `make_case`, lalu ikuti `run_plan`. Ada satu agen Gemini dengan alat terbatas. Cabang lokal menjalankan aturan deterministik dan selalu berlabel simulasi.
+
+1. `search_partners` mencari irisan istilah produk. Istilah katalog eksplisit pada kebutuhan diprioritaskan sebelum sinonim model. Fasilitas wajib yang tidak tersedia menggugurkan calon. Urutan awal memakai banyaknya kecocokan produk, lalu audiens, lalu dana yang tersedia. Pencocokan belum memperhitungkan jarak atau menjamin stok. Periksa jumlah dan syarat di kartu sebelum memilih.
+2. `negotiate` menghitung penawaran simulasi sesuai profil mitra. Rumus tunai adalah nilai terkecil dari target dan batas mitra. Selisih terhadap target ditampilkan. Produk, voucer, dan jasa tidak diberi nilai rupiah rekaan.
+3. Saat Gemini diaktifkan, hasil alat dikirim kembali sebagai respons fungsi. Model memilih kandidat untuk diuji. Jika ada kandidat tersisa, model dapat meminta perhitungan lain atau memanggil `prepare_draft` untuk menentukan rekomendasi utama. Setiap putaran harus mengurangi kandidat atau selesai. Maksimal lima permintaan model dengan batas waktu sembilan detik per permintaan. Respons tak valid atau gangguan model memicu pengulangan dengan aturan lokal yang tercatat di log.
+4. Model tidak memiliki alat persetujuan. `POST /api/agen/kasus` menyimpan hasil pencarian berdasarkan UUID permintaan. `GET /api/agen/kasus` memuat maksimal 50 hasil terbaru sesuai peran. `POST /api/agen/kasus/{id}` memproses pilihan, keputusan atau bukti.
+5. `version` adalah versi isi penawaran. `rev` adalah nomor setiap perubahan rekaman. Dua tab yang mengirim nomor perubahan sama tidak bisa menimpa satu sama lain karena operasi pembaruan database mensyaratkan nomor yang masih berlaku. Konflik menghasilkan HTTP 409. Muat ulang, periksa versi, lalu putuskan lagi.
+6. Publikasi terjadi di transaksi yang mencatat persetujuan kedua. Draf ditolak tidak dapat diterbitkan. Buat pencarian baru untuk mengganti produk atau mitra.
+
+## Konfigurasi dan akses demo
+
+Tempatkan variabel server di lingkungan proses backend atau `backend/.env` yang tidak dilacak Git. Gunakan `frontend/.env.local` untuk alamat API publik saja.
+
+| Variabel | Fungsi |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | URL dasar backend tanpa akhiran /api. Atur sebelum build frontend. |
+| `FRONTEND_ORIGINS` | Origin frontend lengkap, dipisah koma, tanpa garis miring terakhir. Default localhost dan 127.0.0.1 port 3000. |
+| `SOKONG_DEMO` | Nilai 1 untuk latihan lokal di loopback, tanpa login. Tombol berpindah peran menggunakan kode publik demo-panitia dan demo-mitra. Jangan gunakan pada server publik. Mode ini dinonaktifkan di Vercel. |
+| `SOKONG_DB` | Lokasi SQLite opsional. Secara bawaan demo dan mode akses terpisah memakai basis data lokal berbeda. |
+| `DATABASE_URL` | URL PostgreSQL persisten dengan TLS untuk deployment. Wajib di Vercel. Mode demo lokal selalu memakai SQLite. Tabel sokong_cases dibuat saat pertama kali diakses. |
+| `SOKONG_PANITIA_KEY` | Kode akses privat satu tim panitia. Gunakan string acak unik minimal 20 karakter. |
+| `SOKONG_UMKM_KEYS` | Objek JSON dengan ID sebagai kunci dan kode akses acak unik sebagai nilai. Contoh bentuk `{"umkm-03":"<kode-acak-mitra>"}`. Ganti placeholder. Hanya ID terdaftar yang bisa dipilih saat demo lokal dimatikan. |
+| `GEMINI_API_KEY` | Kunci server opsional untuk mengaktifkan pilihan Gemini. Gunakan data sintetis. Profil acara dan data kandidat dapat dikirim ke model saat dipilih. |
+| `GEMINI_MODEL` | Nama model yang mendukung pemanggilan fungsi. Default gemini-2.5-flash-lite. Verifikasi ketersediaan model pada akun tim. |
+
+Untuk uji publik, gunakan dua proyek terpisah dengan direktori akar frontend dan backend. Isi variabel masing-masing, pasang basis data PostgreSQL uji, dan pastikan domain frontend ada dalam FRONTEND_ORIGINS. Uji GET /api/agen/status sebelum merekam. Buka dua sesi browser terpisah. Masuk dengan kode panitia dan kode milik UMKM yang dipilih. Jika ingin mendemonstrasikan seluruh katalog, daftarkan 15 kode. Bagikan kode uji kepada juri melalui kanal yang disediakan panitia. Jangan masukkan rahasia ke repo. Seluruh kode akses di sesi saat ini hilang ketika halaman dimuat ulang. Masuk ulang untuk melihat riwayat.
+
+Batas prototipe ini adalah satu tim panitia, kode akses per peran, dan data fiktif. Sebelum digunakan publik dengan data nyata, siapkan akun individual, pengelolaan akses, pembatasan permintaan, penanganan data pribadi, dan verifikasi kepemilikan usaha. Riwayat lokal, mode Gemini langsung, dan PostgreSQL perlu diuji terpisah. Jangan mendemonstrasikan aturan lokal sebagai panggilan Gemini.
+
+## Lisensi dan kredit
+
+Lisensi MIT mengikuti [LICENSE](LICENSE). Katalog contoh, frontend dan backend berasal dari repositori SOKONG-AI. Pustaka tercantum di [package.json](frontend/package.json) dan [requirements.txt](backend/requirements.txt). Ikon dari Lucide, font Geist dan Plus Jakarta Sans. Pengembangan dibantu ChatGPT untuk ide, penulisan dan perapian kode, dokumentasi, penelusuran masalah serta pengujian. Tim perlu meninjau penggunaan aktual dan mendeklarasikannya pada berkas lomba.

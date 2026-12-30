@@ -1,0 +1,215 @@
+"""Server-side workflow. No model or browser supplies the acting role or published terms."""
+import hmac
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+
+if __package__:
+    from .agent import Brief, EVIDENCE, make_case, trace
+else:
+    from agent import Brief, EVIDENCE, make_case, trace
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    rev: int = Field(strict=True, ge=1)
+    action: Literal["pilih", "setuju", "tolak", "revisi", "bukti"]
+    partner_id: str | None = None
+    cash: int | None = Field(default=None, strict=True, ge=100000, le=500000)
+    note: str = Field(default="", max_length=240)
+    index: int | None = Field(default=None, strict=True, ge=0)
+    link: HttpUrl | None = None
+
+
+def demo():
+    return os.getenv("SOKONG_DEMO") == "1" and not os.getenv("VERCEL")
+
+
+def who(authorization: str = Header(default="")):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Masukkan kode akses.")
+    supplied = authorization[7:].encode()
+    if demo():
+        accounts = {"panitia": "demo-panitia", "mitra": "demo-mitra"}
+    else:
+        try:
+            keys = json.loads(os.getenv("SOKONG_UMKM_KEYS", "{}"))
+            if not isinstance(keys, dict) or not keys:
+                raise ValueError()
+            accounts = {"panitia": os.getenv("SOKONG_PANITIA_KEY", "")}
+            accounts.update({"mitra:" + uid: secret for uid, secret in keys.items()})
+            if any(not isinstance(k, str) or len(k) < 20 for k in accounts.values()):
+                raise ValueError()
+            if len(set(accounts.values())) != len(accounts):
+                raise ValueError()
+        except ValueError:
+            raise HTTPException(503, "Kode akses panitia dan UMKM belum dikonfigurasi.")
+    for identity, key in accounts.items():
+        if hmac.compare_digest(key.encode(), supplied):
+            return identity
+    raise HTTPException(401, "Kode akses tidak dikenal.")
+
+
+def check_access(case, user):
+    if not case or (user != "panitia" and (
+        not case["offer"] or user not in ("mitra", "mitra:" + case["offer"]["id"])
+    )):
+        raise HTTPException(404, "Draf tidak ditemukan.")
+
+
+def view(case, user):
+    check_access(case, user)
+    if user == "panitia":
+        return case
+    return {**case, "options": [], "blocked": [],
+            "log": [item for item in case["log"] if item["action"] in
+                    ("pilih", "setuju", "revisi", "tolak", "terbit", "bukti")]}
+
+
+@contextmanager
+def database():
+    url = None if demo() else os.getenv("DATABASE_URL")
+    if url:
+        import psycopg
+        db = psycopg.connect(url, connect_timeout=5, prepare_threshold=None)
+    else:
+        if os.getenv("VERCEL"):
+            raise HTTPException(503, "Atur DATABASE_URL PostgreSQL untuk penyimpanan permanen.")
+        filename = "sokong-demo.sqlite3" if demo() else "sokong.sqlite3"
+        path = os.getenv("SOKONG_DB") or Path(__file__).with_name(filename)
+        db = sqlite3.connect(path, timeout=5)
+    try:
+        def execute(sql, args=()):
+            return db.execute(sql.replace("?", "%s") if url else sql, args)
+        execute("""CREATE TABLE IF NOT EXISTS sokong_cases (
+            id TEXT PRIMARY KEY, rev INTEGER NOT NULL, partner TEXT,
+            data TEXT NOT NULL, changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""")
+        yield execute
+        db.commit()
+    finally:
+        db.close()
+
+
+def load(sql, uid):
+    row = sql("SELECT data FROM sokong_cases WHERE id=?", (str(uid),)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
+def require(ok, message, status=409):
+    if not ok:
+        raise HTTPException(status, message)
+
+
+def apply_action(case, cmd, user):
+    check_access(case, user)
+    require(case["rev"] == cmd.rev, "Draf telah berubah. Muat ulang sebelum melanjutkan.")
+    action = cmd.action
+    role = user.split(":")[0]
+    offer = case["offer"]
+    if action == "pilih":
+        require(role == "panitia" and case["status"] == "pilihan", "Pilih dari hasil pencarian.")
+        pick = next((p for p in case["options"] if p["id"] == cmd.partner_id), None)
+        require(pick, "Mitra belum diperiksa.", 422)
+        case.update(offer=dict(pick), version=1, status="menunggu")
+        trace(case, action, f"Panitia mengajukan draf v1 kepada {pick['name']}.")
+    elif action == "bukti":
+        require(role == "panitia", "Hanya panitia yang mengirim bukti.", 403)
+        require(case["status"] == "terbit", "Draf belum disetujui kedua pihak.")
+        require(cmd.link and cmd.link.scheme == "https" and cmd.index is not None
+                and cmd.index < len(case["evidence"]), "Pilih kewajiban dan tautan HTTPS.", 422)
+        item = case["evidence"][cmd.index]
+        item["link"] = str(cmd.link)
+        trace(case, action, f"Panitia menyimpan tautan untuk {item['label']}.")
+    else:
+        require(case["status"] == "menunggu", "Draf sudah ditutup atau belum dipilih.")
+        version = case["version"]
+        if action == "tolak":
+            require(cmd.note, "Isi alasan penolakan.", 422)
+            case.update(status="ditolak", approvals=[])
+            trace(case, action, f"{role.capitalize()} menolak v{version}: {cmd.note}")
+        elif action == "revisi":
+            require(cmd.cash and cmd.cash <= min(offer["cap"], case["brief"]["target"]),
+                    "Jumlah melewati batas tunai.", 422)
+            require(cmd.note and cmd.cash != offer["cash"], "Ubah nilai dan tulis alasan.", 422)
+            old = offer["cash"]
+            offer.update(cash=cmd.cash, per_person=round(cmd.cash / case["brief"]["people"]),
+                         gap=case["brief"]["target"] - cmd.cash)
+            case.update(approvals=[], version=version + 1)
+            amounts = f"Rp{old:,} ke Rp{cmd.cash:,}".replace(",", ".")
+            trace(case, action, f"{role.capitalize()} mengusulkan v{version+1}, "
+                  f"{amounts}. Persetujuan diulang. {cmd.note}")
+        elif action == "setuju":
+            require(role not in case["approvals"], "Peran ini sudah menyetujui versi tersebut.")
+            case["approvals"].append(role)
+            trace(case, action, f"{role.capitalize()} menyetujui draf v{version}.")
+            if set(case["approvals"]) == {"panitia", "mitra"}:
+                case["status"] = "terbit"
+                case["evidence"] = [{"label": EVIDENCE[n], "link": None} for n in offer["needs"]]
+                trace(case, "terbit", f"Draf v{version} disetujui kedua pihak. Daftar bukti dibuat.")
+    case["rev"] += 1
+
+
+def router_for(catalog):
+    router = APIRouter(prefix="/api/agen")
+
+    @router.get("/status")
+    def info():
+        return {"demo": demo(), "ai": bool(os.getenv("GEMINI_API_KEY")),
+                "database": "postgres" if os.getenv("DATABASE_URL") and not demo() else
+                ("belum diatur" if os.getenv("VERCEL") else "sqlite")}
+
+    @router.get("/kasus")
+    def history(response: Response, user=Depends(who)):
+        response.headers["Cache-Control"] = "no-store"
+        where, args = "", ()
+        if user == "mitra":
+            where = " WHERE partner IS NOT NULL"
+        elif user != "panitia":
+            where, args = " WHERE partner=?", (user.split(":", 1)[1],)
+        with database() as sql:
+            rows = sql("SELECT data FROM sokong_cases" + where +
+                       " ORDER BY changed_at DESC, id DESC LIMIT 50", args).fetchall()
+        return {"role": user.split(":")[0], "items": [view(json.loads(row[0]), user) for row in rows]}
+
+    @router.post("/kasus")
+    def create(brief: Brief, user=Depends(who)):
+        require(user == "panitia", "Hanya panitia dapat membuat pencarian.", 403)
+        uid = str(brief.request_id)
+        with database() as sql:
+            case = load(sql, uid)
+        if not case:
+            # Don't hold an open database connection while waiting for the model.
+            available = catalog
+            if not demo():
+                enabled = json.loads(os.environ["SOKONG_UMKM_KEYS"])
+                available = [p for p in catalog if p["id"] in enabled]
+                require(available, "Belum ada kode mitra yang cocok dengan katalog.", 503)
+            proposed = make_case(brief, available)
+            with database() as sql:
+                sql("INSERT INTO sokong_cases(id,rev,data) VALUES (?,1,?) ON CONFLICT(id) DO NOTHING",
+                    (uid, json.dumps(proposed)))
+                case = load(sql, uid)
+        require(case["brief"] == brief.model_dump(mode="json"), "ID pencarian sudah digunakan.")
+        return case
+
+    @router.post("/kasus/{uid}")
+    def act(uid: UUID, cmd: Action, user=Depends(who)):
+        with database() as sql:
+            case = load(sql, uid)
+            apply_action(case, cmd, user)
+            # Compare-and-swap prevents double publication from stale tabs.
+            changed = sql("""UPDATE sokong_cases SET data=?,rev=?,partner=?,changed_at=CURRENT_TIMESTAMP
+                             WHERE id=? AND rev=?""",
+                          (json.dumps(case), case["rev"], case["offer"]["id"], str(uid), cmd.rev))
+            require(changed.rowcount == 1, "Sudah ada perubahan. Muat ulang draf.")
+        return view(case, user)
+
+    return router

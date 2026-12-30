@@ -15,17 +15,17 @@ const chapters = [
   {
     id: "kebutuhan", label: "Pilih mitra",
     title: "Mulai dari yang dibutuhkan.",
-    text: "Cari usaha yang menawarkan minuman, lalu bandingkan dukungan dan promosi yang diminta. Untuk acara ini, kedai kopi punya paket yang pas.",
+    text: "Isi kebutuhan dan fasilitas yang tersedia. Sokong menyaring usaha yang sesuai lalu membandingkan usulan tunai dan barter.",
   },
   {
     id: "negosiasi", label: "Simulasi negosiasi",
     title: "Apa imbalannya?",
-    text: "AI menyimulasikan tawar-menawar sebelum kamu menghubungi mitra. Misalnya, apakah 20 gelas kopi dan 50 voucer sepadan dengan ruang untuk satu stan?",
+    text: "Bandingkan usulan dengan kemampuan mitra. Kamu dan mitra dapat menawar ulang dana tunai sebelum menyetujui draf.",
   },
   {
     id: "keputusan", label: "Tinjau bersama",
     title: "Keputusan ada di tanganmu.",
-    text: "Periksa lagi nilai tunai, jumlah produk dan janji promosi. Bahas drafnya dengan pemilik usaha sebelum menyetujui apa pun.",
+    text: "Periksa lagi nilai tunai, jumlah produk dan janji promosi. Kesepakatan terbit setelah panitia dan mitra menyetujui versi yang sama.",
   },
 ];
 

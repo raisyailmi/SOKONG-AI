@@ -7,9 +7,9 @@ import s from "./page.module.css";
 
 const questions = [
   ["Apa saja yang bisa dibarter?", "Panitia bisa menawarkan stan, logo di materi acara, atau penyebutan nama usaha. Sebagai gantinya, mitra bisa mendukung lewat makanan, cetak spanduk, jasa, atau voucer."],
-  ["Apakah Sokong langsung menghubungi UMKM?", "Tidak. Contoh di sini dan simulasi di ruang panitia tidak mengirim pesan ke usaha mana pun. Panitia tetap perlu menghubungi calon mitra dan membahas syaratnya."],
+  ["Apakah Sokong langsung menghubungi UMKM?", "Pencarian tidak mengirim pesan. Saat kamu mengajukan draf, mitra dapat melihatnya di ruang sponsor. Kedua pihak perlu menyetujui versi yang sama."],
   ["Apakah angka di tiket sudah pasti diterima?", "Angka pada tiket adalah contoh batas dukungan tunai. Nilai akhirnya perlu disepakati kedua pihak. Diskon dan produk dicatat terpisah dari uang tunai."],
-  ["Bagaimana cara mencoba tanpa akun?", "Pilih Mulai cari sponsor, cari jenis dukungan, lalu pilih nama usaha. Kamu bisa mencoba hitungan per peserta dan memeriksa syarat promosi menggunakan data contoh."],
+  ["Bagaimana cara mencoba tanpa akun?", "Buka aplikasi dan pilih Katalog untuk latihan. Gunakan kode akses dari pengelola untuk mengajukan draf di ruang sponsor."],
 ];
 
 export default function Home() {

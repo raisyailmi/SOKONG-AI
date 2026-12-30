@@ -4,22 +4,22 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List
-from google import genai
 from dotenv import load_dotenv
 
+if __package__:
+    from .workflow import router_for
+else:
+    from workflow import router_for
+
 load_dotenv()
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 app = FastAPI(title="Server SOKONG AI")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://vercel.app",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
-    allow_credentials=True,
+    allow_origins=[o.strip() for o in os.getenv("FRONTEND_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000").split(",") if o.strip()],
+    allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -28,11 +28,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE_DIR, "umkm_data.json"), "r", encoding="utf-8") as f:
     DATA_UMKM = json.load(f)
 
+app.include_router(router_for(DATA_UMKM))
+
 class RequestNegosiasi(BaseModel):
     nama_acara: str
-    estimasi_peserta: int
+    estimasi_peserta: int = Field(ge=1, le=100000)
     lokasi_acara: str
-    kebutuhan_panitia: str
+    kebutuhan_panitia: str = Field(max_length=2000)
     id_umkm_pilihan: str
 
 class PesanObrolan(BaseModel):
@@ -70,7 +72,9 @@ def ambil_daftar_umkm():
 
 @app.post("/api/negosiasi")
 def jalankan_negosiasi(req: RequestNegosiasi):
-    umkm = next((u for u in DATA_UMKM if u["id"] == req.id_umkm_pilihan), DATA_UMKM[0])
+    umkm = next((u for u in DATA_UMKM if u["id"] == req.id_umkm_pilihan), None)
+    if umkm is None:
+        raise HTTPException(404, "Mitra tidak ditemukan")
 
     instruksi = f"""
     Kamu adalah sistem broker sponsor acara kampus bernama SOKONG.
@@ -98,7 +102,12 @@ def jalankan_negosiasi(req: RequestNegosiasi):
     """
 
     # Coba beberapa model Gemini secara berurutan jika salah satu sedang sibuk
-    daftar_model = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    daftar_model = []
+    # The public catalogue stays a sandbox. Paid model calls require access to the agent.
+    if os.getenv("ENABLE_LEGACY_AI") == "1" and os.getenv("GEMINI_API_KEY"):
+        from google import genai
+        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+        daftar_model = [os.getenv("GEMINI_MODEL") or "gemini-2.5-flash-lite"]
     for nama_model in daftar_model:
         try:
             response = client.models.generate_content(
@@ -116,16 +125,18 @@ def jalankan_negosiasi(req: RequestNegosiasi):
                 "skor_cocok": hasil.pop("skor_cocok"),
                 "biaya_per_mahasiswa": hasil.pop("biaya_per_mahasiswa"),
             }
-            hasil["status"] = "menunggu_persetujuan"
+            hasil["status"] = "simulasi"
+            hasil["sumber"] = "gemini"
             return hasil
         except Exception:
             continue
 
     # Cadangan otomatis jika seluruh server AI sedang padat
     peserta_aman = max(1, req.estimasi_peserta)
-    biaya_per_orang = max(150, round(umkm["anggaran_tunai_maks"] / peserta_aman))
+    biaya_per_orang = round(umkm["anggaran_tunai_maks"] / peserta_aman)
     return {
-        "status": "menunggu_persetujuan",
+        "status": "simulasi",
+        "sumber": "contoh",
         "mitra_terpilih": {
             "nama_usaha": umkm["nama_usaha"],
             "skor_cocok": umkm.get("kecocokan", "92% Cocok"),
@@ -134,7 +145,7 @@ def jalankan_negosiasi(req: RequestNegosiasi):
         "paket_hemat": [
             {
                 "nama_paket": "Paket Kolaborasi Tunai & Barter Lokal",
-                "nilai_setara": f"Rp{(umkm['anggaran_tunai_maks'] + 250000):,}",
+                "nilai_setara": f"Rp{umkm['anggaran_tunai_maks']:,} tunai + barter",
                 "rincian": f"Dana tunai Rp{umkm['anggaran_tunai_maks']:,} ditambah {umkm['opsi_barter']}",
             }
         ],

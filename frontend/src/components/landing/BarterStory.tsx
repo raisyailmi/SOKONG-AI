@@ -102,7 +102,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
       const json = await res.json();
       if (Array.isArray(json.riwayat_tawar_menawar)) {
         setAiDialog(json.riwayat_tawar_menawar);
-        setAiNote(json.catatan_persetujuan_ketua || "");
+        setAiNote(json.sumber === "contoh" ? "Latihan dengan data contoh, tanpa Gemini." : (json.catatan_persetujuan_ketua || ""));
       }
     } catch {
       setAiDialog([
@@ -125,7 +125,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
             "Sepakat! Silakan tinjau draf kesepakatan di bagian selanjutnya.",
         },
       ]);
-      setAiNote("Simulasi tawar-menawar otomatis selesai disusun.");
+      setAiNote("Server tidak tersedia. Ini contoh lokal tanpa Gemini.");
     } finally {
       clearTimeout(timer);
       setIsNegotiating(false);
@@ -184,8 +184,8 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 <h2>Apa yang ditukar?</h2>
                 <p>
                   {aiDialog
-                    ? `Hasil tawar-menawar otomatis dengan ${sponsor.name} untuk acara ${eventName}.`
-                    : `Sesuaikan profil acaramu, lalu biarkan asisten otomatis bernegosiasi dengan ${sponsor.name}.`}
+                    ? `Simulasi dengan ${sponsor.name} untuk acara ${eventName}.`
+                    : `Latihan mandiri. Sesuaikan profil acara untuk melihat contoh percakapan dengan ${sponsor.name}.`}
                 </p>
 
                 <div className="mt-4 space-y-2.5">
@@ -210,8 +210,8 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-white/35 bg-white/10 px-3.5 py-2.5 text-xs text-white/90 transition-colors hover:border-lime hover:bg-white/15">
                     <span className="truncate pr-2">
                       {proposalFileName
-                        ? `Dokumen terlampir: ${proposalFileName}`
-                        : "Opsional: Unggah draf proposal (.pdf / .doc / .docx)"}
+                        ? `Berkas dipilih: ${proposalFileName}`
+                        : "TXT dibaca otomatis. PDF / Word hanya nama berkas."}
                     </span>
                     <span className="shrink-0 rounded-full bg-lime px-3 py-1 font-semibold text-forest-dark">
                       {proposalFileName ? "Ganti file" : "Pilih file"}
@@ -257,8 +257,8 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                       <>
                         <Sparkles size={16} />
                         {aiDialog
-                          ? "Tawar Ulang dengan AI"
-                          : "Mulai Negosiasi AI"}
+                          ? "Ulangi simulasi"
+                          : "Lihat simulasi"}
                       </>
                     )}
                   </button>
@@ -288,7 +288,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                         {turn.pesan}
                       </blockquote>
                     ))}
-                    {aiNote && <p className="text-xs text-muted">{aiNote}</p>}
+                    {aiNote && <p className="text-xs text-white/90">{aiNote}</p>}
                   </div>
                 )}
 
@@ -306,7 +306,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 <h2>Siap dibahas?</h2>
                 <p>
                   Centang setiap poin yang sudah diperiksa oleh panitia sebelum
-                  mencetak draf kesepakatan kerja sama resmi.
+                  mencetak contoh surat. Persetujuan kedua pihak dilakukan di ruang sponsor.
                 </p>
                 <fieldset>
                   <legend className="sr-only">Meninjau penawaran</legend>
@@ -328,7 +328,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 <p role="status" className="sk-status">
                   {count} dari 3 diperiksa ·{" "}
                   {count === 3
-                    ? "Siap disahkan & dicetak"
+                    ? "Contoh siap dicetak"
                     : "Masih ada yang perlu dicek"}
                 </p>
 
@@ -359,7 +359,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
               <div className="sk-edge">
                 <strong>sokong</strong>
                 <small>
-                  {count === 3 ? "SURAT KESEPAKATAN" : "SIMULASI"} /{" "}
+                  {count === 3 ? "CONTOH DRAF" : "SIMULASI"} /{" "}
                   {sponsor.id}
                 </small>
               </div>
@@ -397,7 +397,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   className="sk-stamp"
                   style={quiet ? {} : { opacity: stamp, scale: zoom }}
                 >
-                  {count === 3 ? "SAH · 3/3" : `DRAF · ${count}/3`}
+                  {count === 3 ? "CONTOH · 3/3" : `DRAF · ${count}/3`}
                 </motion.strong>
               </div>
             </motion.div>
@@ -415,7 +415,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   Sokong · Platform Kemitraan Acara Kampus
                 </p>
                 <h1 className="mt-1 text-xl font-extrabold uppercase tracking-tight">
-                  Surat Kesepakatan Kerja Sama Sponsorship
+                  Contoh draf kerja sama · Belum disetujui
                 </h1>
               </div>
               <span className="border border-slate-900 px-3 py-1 font-mono text-xs font-bold">
@@ -424,7 +424,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
             </div>
 
             <p className="mt-6 text-sm leading-relaxed">
-              Pada hari ini, telah disepakati kerja sama dukungan kegiatan
+              Simulasi berikut menggambarkan rencana dukungan kegiatan
               kemahasiswaan antara kedua belah pihak dengan rincian sebagai
               berikut:
             </p>
@@ -506,7 +506,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
             </div>
 
             <p className="mt-8 border-t border-slate-200 pt-3 text-center font-mono text-[10px] text-slate-400">
-              Dokumen ini disusun otomatis melalui Sokong · Diverifikasi 3/3
+              Latihan mandiri Sokong · Hanya simulasi 3/3
               poin kesiapan panitia
             </p>
           </div>
