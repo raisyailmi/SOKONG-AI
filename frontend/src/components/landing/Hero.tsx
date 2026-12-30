@@ -54,7 +54,7 @@ const defaultSponsors: Partner[] = [
     name: "Cetak Kilat Mahasiswa",
     location: "150 m dari Fakultas Teknik",
     amount: "150.000",
-    barter: "3 spanduk dan 100 sertifikat",
+    barter: "3 spanduk utama + 100 sertifikat panitia",
     benefit: "Logo di spanduk dan unggahan Instagram",
   },
   {
@@ -65,8 +65,140 @@ const defaultSponsors: Partner[] = [
     name: "Ayam Geprek Juara Kos",
     location: "300 m dari area asrama",
     amount: "250.000",
-    barter: "40 nasi kotak untuk panitia",
-    benefit: "Penyebutan oleh pembawa acara dan pembagian brosur",
+    barter: "40 kotak nasi ayam geprek untuk panitia",
+    benefit: "Penyebutan MC saat jam makan siang",
+  },
+  {
+    id: "04",
+    rawId: "umkm-04",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Wangi Express Laundry",
+    location: "400 m dari kompleks kos",
+    amount: "200.000",
+    barter: "30 voucer cuci gratis 3kg untuk hadiah kuis",
+    benefit: "Logo di layar proyektor dan pembagian voucer",
+  },
+  {
+    id: "05",
+    rawId: "umkm-05",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Ruang Rakit Coworking",
+    location: "500 m dari Perpustakaan Pusat",
+    amount: "400.000",
+    barter: "Gratis pemakaian ruang rapat 10 jam",
+    benefit: "Sesi perkenalan 3 menit dan logo di poster",
+  },
+  {
+    id: "06",
+    rawId: "umkm-06",
+    category: "Percetakan",
+    icon: Printer,
+    name: "Distro Lokal Kita",
+    location: "600 m dari gerbang belakang",
+    amount: "350.000",
+    barter: "Gratis pembuatan 15 kaos panitia atau tali ID card",
+    benefit: "Logo di lengan kaos panitia dan penyebutan MC",
+  },
+  {
+    id: "07",
+    rawId: "umkm-07",
+    category: "Minuman",
+    icon: Coffee,
+    name: "Es Teh Segar Kampus",
+    location: "100 m dari lapangan olahraga",
+    amount: "200.000",
+    barter: "100 gelas es teh gratis untuk penonton",
+    benefit: "Izin buka stan mini 1,5×1,5 meter di lokasi",
+  },
+  {
+    id: "08",
+    rawId: "umkm-08",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Lensa Kita Studio",
+    location: "450 m dari Gedung Rektorat",
+    amount: "100.000",
+    barter: "Jasa dokumentasi foto 1 hari + 1 video sorotan",
+    benefit: "Tanda air logo di foto dan penyebutan akun resmi",
+  },
+  {
+    id: "09",
+    rawId: "umkm-09",
+    category: "Konsumsi",
+    icon: Utensils,
+    name: "Toko Roti & Kue Melati",
+    location: "250 m dari Fakultas Pertanian",
+    amount: "200.000",
+    barter: "80 kotak kudapan pagi untuk peserta seminar",
+    benefit: "Stiker merek di setiap kotak kudapan",
+  },
+  {
+    id: "10",
+    rawId: "umkm-10",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Gaya Rapi Barbershop",
+    location: "350 m dari Asrama Putra",
+    amount: "250.000",
+    barter: "25 voucer potong rambut gratis untuk hadiah lomba",
+    benefit: "Pemasangan papan promosi di pintu masuk",
+  },
+  {
+    id: "11",
+    rawId: "umkm-11",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Bengkel Motor Mandiri",
+    location: "700 m dari jalan raya kampus",
+    amount: "300.000",
+    barter: "20 voucer servis ringan & cek rem gratis",
+    benefit: "Logo di spanduk area parkir acara",
+  },
+  {
+    id: "12",
+    rawId: "umkm-12",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "Optik Terang Mahasiswa",
+    location: "550 m dari pusat belanja kampus",
+    amount: "450.000",
+    barter: "Layanan periksa mata gratis di lokasi + 10 voucer",
+    benefit: "Stan periksa mata gratis 2×2 meter di selasar",
+  },
+  {
+    id: "13",
+    rawId: "umkm-13",
+    category: "Percetakan",
+    icon: Printer,
+    name: "Pustaka & ATK Cerdas",
+    location: "180 m dari gerbang timur",
+    amount: "200.000",
+    barter: "100 paket pulpen & buku catatan untuk peserta",
+    benefit: "Logo di tas perlengkapan seminar",
+  },
+  {
+    id: "14",
+    rawId: "umkm-14",
+    category: "Konsumsi",
+    icon: Utensils,
+    name: "Healthy Bowl & Jus Segar",
+    location: "320 m dari Fakultas Gizi",
+    amount: "250.000",
+    barter: "35 paket salad & jus buah untuk pembicara",
+    benefit: "Stan dingin 1,5×1,5 meter di area acara",
+  },
+  {
+    id: "15",
+    rawId: "umkm-15",
+    category: "Jasa & Lainnya",
+    icon: Store,
+    name: "RentCam & Proyektor Kampus",
+    location: "400 m dari pusat kegiatan mahasiswa",
+    amount: "150.000",
+    barter: "Gratis sewa 2 alat komunikasi (HT) & 1 proyektor 2 hari",
+    benefit: "Logo di layar proyektor saat jeda acara",
   },
 ];
 
@@ -222,9 +354,12 @@ export default function Hero() {
               })}
             </div>
 
-            {/* Pemilih mitra spesifik dalam kategori */}
-            {filteredSponsors.length > 1 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+            {/* Daftar pilihan mitra di kategori aktif */}
+            <div className="mt-4">
+              <p className="mb-2 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">
+                Pilih mitra ({filteredSponsors.length} usaha):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
                 {filteredSponsors.map((item) => {
                   const isChosen = item.rawId === sponsor.rawId;
                   return (
@@ -239,7 +374,7 @@ export default function Hero() {
                         "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors " +
                         (isChosen
                           ? "border-forest bg-forest text-white"
-                          : "border-border bg-white/60 text-muted hover:border-forest hover:text-forest")
+                          : "border-border bg-white/70 text-muted hover:border-forest hover:text-forest")
                       }
                     >
                       {item.name}
@@ -247,7 +382,7 @@ export default function Hero() {
                   );
                 })}
               </div>
-            )}
+            </div>
 
             <a href="#cara-kerja" className="sk-next">
               Coba simulasi barter <ArrowRight size={18} aria-hidden="true" />
