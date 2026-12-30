@@ -45,6 +45,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
   const [proposalDraft, setProposalDraft] = useState(
     "Tema: Inovasi Teknologi & Kewirausahaan Kampus. Target: Mahasiswa & umum. Kebutuhan: Dukungan dana operasional, konsumsi panitia, dan voucer hadiah peserta.",
   );
+  const [proposalFileName, setProposalFileName] = useState<string>("");
 
   const [done, setDone] = useState<boolean[]>(checks.map(() => false));
   const [isNegotiating, setIsNegotiating] = useState(false);
@@ -90,7 +91,9 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
           nama_acara: eventName,
           estimasi_peserta: people,
           lokasi_acara: "Lingkungan Kampus",
-          kebutuhan_panitia: proposalDraft,
+          kebutuhan_panitia: proposalFileName
+            ? `${proposalDraft} (Lampiran dokumen proposal: ${proposalFileName})`
+            : proposalDraft,
           id_umkm_pilihan: sponsor.rawId || `umkm-${sponsor.id}`,
         }),
       });
@@ -186,28 +189,51 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 </p>
 
                 <div className="mt-4 space-y-2.5">
+                  <input
+                    type="text"
+                    value={eventName}
+                    onChange={(e) => setEventName(e.target.value)}
+                    placeholder="Nama acara kampus"
+                    aria-label="Nama acara kampus"
+                    className="w-full rounded-xl border border-border bg-white/90 px-3.5 py-2.5 text-sm font-medium text-forest focus:border-lime focus:outline-none"
+                  />
+
                   <textarea
                     rows={3}
                     value={proposalDraft}
                     onChange={(e) => setProposalDraft(e.target.value)}
-                    placeholder="Tempel ringkasan draf proposal acara atau kebutuhan spesifik panitia..."
-                    aria-label="Ringkasan draf proposal acara"
-                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm leading-relaxed text-forest focus:border-forest focus:outline-none"
+                    placeholder="Penjelasan singkat acara & kebutuhan panitia..."
+                    aria-label="Penjelasan singkat acara"
+                    className="w-full rounded-xl border border-border bg-white/90 px-3.5 py-2.5 text-sm leading-relaxed text-forest focus:border-lime focus:outline-none"
                   />
 
-                  <input
-                    type="text"
-                    value={proposalDraft}
-                    onChange={(e) => setProposalDraft(e.target.value)}
-                    placeholder="Kebutuhan utama panitia"
-                    aria-label="Kebutuhan utama panitia"
-                    className="w-full rounded-xl border border-border bg-white/80 px-3.5 py-2.5 text-sm text-forest focus:border-forest focus:outline-none"
-                  />
+                  <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-white/35 bg-white/10 px-3.5 py-2.5 text-xs text-white/90 transition-colors hover:border-lime hover:bg-white/15">
+                    <span className="truncate pr-2">
+                      {proposalFileName
+                        ? `Dokumen terlampir: ${proposalFileName}`
+                        : "Opsional: Unggah draf proposal (.pdf / .doc / .docx)"}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-lime px-3 py-1 font-semibold text-forest-dark">
+                      {proposalFileName ? "Ganti file" : "Pilih file"}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setProposalFileName(file.name);
+                        }
+                      }}
+                    />
+                  </label>
+
                   <button
                     type="button"
                     onClick={handleNegotiateAI}
                     disabled={isNegotiating}
-                    className="flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-forest-dark disabled:opacity-60"
+                    className="mt-1 flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-forest-dark transition-transform hover:scale-[1.01] disabled:opacity-60"
                   >
                     {isNegotiating ? (
                       <>
@@ -216,7 +242,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                       </>
                     ) : (
                       <>
-                        <Sparkles size={16} className="text-lime" />
+                        <Sparkles size={16} />
                         {aiDialog
                           ? "Tawar Ulang dengan AI"
                           : "Mulai Negosiasi AI"}
