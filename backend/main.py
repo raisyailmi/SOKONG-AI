@@ -14,12 +14,18 @@ app = FastAPI(title="Server SOKONG AI")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=[
+        "https://vercel.app",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
-with open("umkm_data.json", "r", encoding="utf-8") as f:
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(BASE_DIR, "umkm_data.json"), "r", encoding="utf-8") as f:
     DATA_UMKM = json.load(f)
 
 class RequestNegosiasi(BaseModel):

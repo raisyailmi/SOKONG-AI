@@ -243,3 +243,16 @@ a:focus-visible {
   from { transform: translateY(24px); opacity: .76; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+@media print {
+  header,
+  footer,
+  #mitra,
+  .sk-story,
+  .sk-land {
+    display: none !important;
+  }
+  body:has(#surat-cetak-resmi) { min-height: 0; background: white; }
+  #surat-cetak-resmi { display: block !important; overflow-wrap: anywhere; }
+  #surat-cetak-resmi > div { padding: 16pt; }
+}

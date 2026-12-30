@@ -12,9 +12,9 @@ type Partner = (typeof examples)[number];
 
 function category(partner: Partner) {
   const kind = partner.kategori.toLowerCase();
-  if (/cetak|fotokopi/.test(kind)) return "Percetakan";
+  if (/cetak|fotokopi|buku|konveksi/.test(kind)) return "Percetakan";
   if (/\b(kopi|minuman|jus|teh)\b/.test(kind)) return "Minuman";
-  if (/kuliner|roti|makanan/.test(kind)) return "Konsumsi";
+  if (/kuliner|roti|makanan|sehat/.test(kind)) return "Konsumsi";
   return "Jasa & lainnya";
 }
 
@@ -99,6 +99,7 @@ export default function Explorer() {
           <div className={s.actions}>
             {api && source === "server" && <Negotiation key={current.id} base={api} id={current.id} name={current.nama_usaha}/>}
             <a href="#hitung">Coba hitung per peserta <ArrowDown size={16}/></a>
+            <a href="#tukar">Proposal &amp; draf surat <ArrowDown size={16}/></a>
             <a className={s.back} href="#mitra">Kembali ke daftar <ArrowUpRight size={16}/></a>
           </div>
         </article>
@@ -108,7 +109,12 @@ export default function Explorer() {
       </div>}
     </section>
     {current && <BarterStory key={current.id} sponsor={{
-      id:current.id, name:current.nama_usaha, amount, barter:current.opsi_barter, benefit:current.kebutuhan_promosi
+      id: current.id.replace(/^umkm-/, ""),
+      rawId: current.id,
+      name: current.nama_usaha,
+      amount,
+      barter: current.opsi_barter,
+      benefit: current.kebutuhan_promosi,
     }}/>}
   </>;
 }
