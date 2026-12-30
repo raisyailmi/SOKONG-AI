@@ -12,11 +12,15 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 if __package__:
-    from .agent import Brief, EVIDENCE, make_case, trace
+    from .agent import Brief, EVIDENCE, trace
     from .negotiation import LABELS, negotiate_deal, rp
+    from .packages import make_cases
+    from .valuation import valuate
 else:
-    from agent import Brief, EVIDENCE, make_case, trace
+    from agent import Brief, EVIDENCE, trace
     from negotiation import LABELS, negotiate_deal, rp
+    from packages import make_cases
+    from valuation import valuate
 
 
 class Action(BaseModel):
@@ -136,6 +140,7 @@ def apply_action(case, cmd, user, talk=None):
                 "per_person": round(end["cash"] / case["brief"]["people"]),
                 "gap": case["brief"]["target"] - end["cash"],
                 "return_for": pick["return_for"] + (", ditambah " + ", ".join(extras) if extras else "")})
+            case["offer"]["value"] = valuate(case["brief"]["people"], case["offer"])
             trace(case, "runding", f"Agen panitia dan agen {pick['name']} sepakat {rp(end['cash'])} "
                   f"setelah {len(talk['turns'])} giliran.")
             trace(case, action, f"Draf v1 untuk {pick['name']} menunggu persetujuan kedua pihak.")
@@ -164,6 +169,7 @@ def apply_action(case, cmd, user, talk=None):
             old = offer["cash"]
             offer.update(cash=cmd.cash, per_person=round(cmd.cash / case["brief"]["people"]),
                          gap=case["brief"]["target"] - cmd.cash)
+            offer["value"] = valuate(case["brief"]["people"], offer)
             case.update(approvals=[], version=version + 1)
             amounts = f"Rp{old:,} ke Rp{cmd.cash:,}".replace(",", ".")
             trace(case, action, f"{role.capitalize()} mengusulkan v{version+1}, "
@@ -214,12 +220,15 @@ def router_for(catalog):
                 enabled = json.loads(os.environ["SOKONG_UMKM_KEYS"])
                 available = [p for p in catalog if p["id"] in enabled]
                 require(available, "Belum ada kode mitra yang cocok dengan katalog.", 503)
-            proposed = make_case(brief, available)
+            proposed = make_cases(brief, available)
             with database() as sql:
-                sql("INSERT INTO sokong_cases(id,rev,data) VALUES (?,1,?) ON CONFLICT(id) DO NOTHING",
-                    (uid, json.dumps(proposed)))
+                for item in proposed:
+                    sql("INSERT INTO sokong_cases(id,rev,data) VALUES (?,1,?) ON CONFLICT(id) DO NOTHING",
+                        (item["id"], json.dumps(item)))
                 case = load(sql, uid)
-        require(case["brief"] == brief.model_dump(mode="json"), "ID pencarian sudah digunakan.")
+        # Paket pertama memakai ID permintaan. Teks kebutuhan lengkap disimpan di group.
+        original = {**case["brief"], "goal": case.get("group", case["brief"])["goal"]}
+        require(original == brief.model_dump(mode="json"), "ID pencarian sudah digunakan.")
         return case
 
     @router.post("/kasus/{uid}")

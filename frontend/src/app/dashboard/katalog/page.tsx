@@ -8,8 +8,7 @@ export const metadata = { title: "Katalog mitra · Sokong" };
 
 export default function Catalog() {
   return <><Navbar workspace/><main id="utama">
-    <p className={s.catalog}><Link href="/dashboard"><ArrowLeft size={17}/> Ruang sponsor</Link>
-      Katalog dan latihan mandiri. Persetujuan dua pihak tersedia di ruang sponsor.</p>
+    <p className={s.catalog}><Link href="/dashboard"><ArrowLeft size={17}/> Ruang sponsor</Link></p>
     <Explorer/>
   </main></>;
 }

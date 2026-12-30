@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUpRight, RotateCw, Store } from "lucide-react";
+import { RotateCw, Store } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Coffee from "./Coffee";
 import CampusRoute from "./CampusRoute";
@@ -54,13 +54,11 @@ export default function Hero() {
     <section ref={wrap} className={s.hero} aria-labelledby="judul">
       <div className={s.inner}>
         <div className={s.copy}>
-          <h1 id="judul">Cari sponsor.<br/>Biar AI bantu<br/><em>negosiasi.<svg aria-hidden="true" viewBox="0 0 390 30" preserveAspectRatio="none">
-            <path d="M6 23Q164 -4 384 16" stroke="var(--lime)" strokeWidth="13" fill="none"/>
-          </svg></em></h1>
-          <p>Tukar ruang stan dengan 20 gelas kopi untuk panitia. Simulasikan tawaranmu sebelum menghubungi UMKM di sekitar kampus.</p>
+          <h1 id="judul">Cari sponsor UMKM untuk acara kampus</h1>
+          <p>Isi kebutuhan acaramu. Agen AI mencari mitra yang cocok dan menyimulasikan tawar-menawarnya sebelum kamu menghubungi UMKM.</p>
           <div className={s.actions}>
-            <Link href="/dashboard" className={s.primary}>Mulai cari sponsor <ArrowUpRight size={20}/></Link>
-            <a href="#cara-kerja" className={s.secondary}>Lihat cara kerja <ArrowDown size={17}/></a>
+            <Link href="/dashboard" className={s.primary}>Cari sponsor</Link>
+            <a href="#cara-kerja" className={s.secondary}>Lihat cara kerja</a>
           </div>
         </div>
         <div className={s.display}>

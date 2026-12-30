@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, Check, FileText, LoaderCircle } from "lucide-react";
+import { FileText, LoaderCircle } from "lucide-react";
 import { facilities, rp, type Brief, type Facility } from "./api";
 import s from "./agent.module.css";
 
@@ -36,7 +36,8 @@ export default function BriefForm({start,ai,pending,search}:Props) {
       <label className={s.full}>Kebutuhan acara
         <textarea required minLength={3} rows={3} maxLength={800} value={value.goal}
           onChange={e=>change({goal:e.target.value})}/></label>
-      <div className={s.full}>
+      <small className={s.full}>Pisahkan kebutuhan berbeda dengan koma, misalnya &ldquo;40 kotak nasi, cetak 2 spanduk&rdquo;. Maksimal tiga paket.</small>
+      <div className={s.full+" "+s.import}>
         <label className={s.upload}><FileText size={16}/> Isi dari proposal .txt
           <input type="file" accept=".txt,text/plain" className={s.sr} onChange={async e=>{
             const file=e.currentTarget.files?.[0];
@@ -53,33 +54,26 @@ export default function BriefForm({start,ai,pending,search}:Props) {
         <small role="status">{fileNotice}</small>
       </div>
       <fieldset className={s.full}><legend>Promosi yang bisa kamu berikan</legend>
-        <div className={s.chips}>{(Object.keys(facilities) as Facility[]).map(id=>{
-          const on=value.facilities.includes(id);
-          return <button type="button" key={id} aria-pressed={on}
-            onClick={()=>change({facilities:on ? value.facilities.filter(f=>f!==id) : [...value.facilities,id]})}>
-            {on && <Check size={15}/>}{facilities[id]}</button>;
-        })}</div>
-        <small>Pilihan ini mengikat. Mitra yang meminta fasilitas lain akan disisihkan.</small>
+        <div className={s.checks}>{(Object.keys(facilities) as Facility[]).map(id=>
+          <label key={id}><input type="checkbox" checked={value.facilities.includes(id)}
+            onChange={e=>change({facilities:e.target.checked ? [...value.facilities,id] : value.facilities.filter(f=>f!==id)})}/>
+            {facilities[id]}</label>)}</div>
+        <small>Mitra yang meminta promosi lain tidak bisa dipilih.</small>
       </fieldset>
     </fieldset>
     <aside className={s.ticket}>
-      <p className={s.tag}>Target tunai</p>
+      <label htmlFor="target">Target tunai per paket</label>
       <output htmlFor="target">{rp(value.target)}</output>
-      <input id="target" type="range" aria-label="Target tunai" min="100000" max="500000" step="25000"
+      <input id="target" type="range" min="100000" max="500000" step="25000"
         disabled={pending} value={value.target} onChange={e=>change({target:e.target.valueAsNumber})}/>
       <div className={s.row}><small>Rp100.000</small><small>Rp500.000</small></div>
-      <hr/>
-      <div className={s.row}><span>Target per peserta</span>
-        <strong>{Number(people)>0?rp(Math.round(value.target/Number(people))):"—"}</strong></div>
-      <p>Produk dan voucer dihitung terpisah dari dana tunai.</p>
-      {ai ? <label className={s.toggle}><input type="checkbox" checked={value.use_ai} disabled={pending}
-        onChange={e=>change({use_ai:e.target.checked})}/>Gunakan Gemini</label> : null}
-      <p>{value.use_ai ? "Isian dikirim ke Gemini. Gunakan data contoh tanpa informasi pribadi."
-        : "Mode aturan lokal. Pencarian dan perhitungan berjalan tanpa Gemini."}</p>
+      {ai && <label className={s.toggle}><input type="checkbox" checked={value.use_ai} disabled={pending}
+        onChange={e=>change({use_ai:e.target.checked})}/>Gunakan Gemini</label>}
+      <p>{value.use_ai ? "Isian dikirim ke Gemini. Jangan masukkan data pribadi." : "Memakai aturan lokal, tanpa Gemini."}</p>
+      <div className={s.row}><span>Per peserta</span>
+        <strong>{Number(people)>0?rp(Math.round(value.target/Number(people))):"-"}</strong></div>
       <button className={s.lime} disabled={pending} type="submit">
-        {pending ? <>Mencari mitra <LoaderCircle className={s.spin} size={19}/></> :
-          <>Cari paket sponsor <ArrowUpRight size={19}/></>}</button>
-      <small>Hasil disimpan di riwayat. Belum ada draf yang dibagikan ke mitra.</small>
+        {pending ? <>Mencari mitra <LoaderCircle className={s.spin} size={19}/></> : "Cari paket sponsor"}</button>
     </aside>
   </form>;
 }

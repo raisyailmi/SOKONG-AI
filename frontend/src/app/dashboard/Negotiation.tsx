@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { X, ArrowUpRight } from "lucide-react";
+import { X } from "lucide-react";
 import s from "./dashboard.module.css";
 
 type Result = {
@@ -10,7 +10,7 @@ type Result = {
   daftar_bukti_promosi: string[];
 };
 
-export default function Negotiation({base,id,name}: {base:string;id:string;name:string}) {
+export default function Negotiation({base,id,name,ready}: {base:string;id:string;name:string;ready:boolean}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const request = useRef<AbortController | null>(null);
   const [result, setResult] = useState<Result>();
@@ -48,25 +48,25 @@ export default function Negotiation({base,id,name}: {base:string;id:string;name:
   }
 
   return <>
-    <button onClick={()=>dialog.current?.showModal()}>Simulasikan negosiasi <ArrowUpRight size={17}/></button>
+    <button disabled={!ready} onClick={()=>dialog.current?.showModal()}>Simulasikan negosiasi</button>
     <dialog className={s.dialog} ref={dialog} aria-labelledby="judul-dialog" onClose={()=>{
       request.current?.abort();request.current=null;setBusy(false);setError(false);
     }}>
       <div><h2 id="judul-dialog">{name}</h2>
         <button aria-label="Tutup" onClick={()=>dialog.current?.close()}><X/></button>
       </div>
-      <p>Simulasi dari server dapat memakai contoh cadangan. Tidak ada pesan yang dikirim ke UMKM.</p>
+      <p>Simulasi, bisa memakai contoh cadangan. UMKM tidak dihubungi.</p>
       <form hidden={!!result} onSubmit={submit}>
         <label>Nama acara<input name="nama_acara" required maxLength={90} pattern=".*\S.*" /></label>
         <label>Jumlah peserta<input name="estimasi_peserta" type="number" min="1" max="100000" defaultValue="200" required/></label>
         <label>Lokasi<input name="lokasi_acara" required maxLength={120} pattern=".*\S.*" /></label>
         <label>Kebutuhan panitia<input name="kebutuhan_panitia" required maxLength={350} pattern=".*\S.*" /></label>
-        <p>Gunakan data contoh. Formulir akan diproses oleh server tim dan dapat diteruskan ke Gemini.</p>
+        <p>Isian diproses server tim dan bisa diteruskan ke Gemini. Jangan masukkan data pribadi.</p>
         {error && <p role="alert">Simulasi gagal. Cek koneksi atau coba lagi.</p>}
         <button disabled={busy}>{busy ? "Menyusun paket…" : "Jalankan simulasi"}</button>
       </form>
       {result && <section>
-        {result.paket_hemat.map((p,i)=><p key={i}><b>{p.nama_paket} · {p.nilai_setara}</b><br/>{p.rincian}</p>)}
+        {result.paket_hemat.map((p,i)=><p key={i}><b>{p.nama_paket}, {p.nilai_setara}</b><br/>{p.rincian}</p>)}
         <h3>Contoh percakapan</h3>
         {result.riwayat_tawar_menawar.map((p,i)=><p key={i}><b>{p.pihak}</b> {p.pesan}</p>)}
         <h3>Draf untuk ditinjau</h3>

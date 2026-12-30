@@ -8,7 +8,9 @@ Contoh kerja untuk Tech League GDGoC IPB. Gunakan data fiktif. Penerbitan di apl
 
 - `/` memuat pengantar dengan tiket dua sisi dan ilustrasi.
 - `/dashboard` memuat formulir acara, target Rp100.000 sampai Rp500.000, rekomendasi hingga tiga mitra, riwayat dan peran terpisah.
-- Panitia memilih satu mitra per pencarian. Kedua pihak boleh menolak, mengubah nominal dalam batas paket, atau menyetujui. Revisi membatalkan semua suara versi lama.
+- Kebutuhan dipecah menjadi maksimal tiga paket mikro, misalnya konsumsi dan percetakan. Target Rp100.000 sampai Rp500.000 berlaku per paket. Tiap paket punya mitra, negosiasi, persetujuan, dan bukti sendiri.
+- Valuasi membandingkan perkiraan nilai promosi (peserta × jangkauan × nilai kontak) dengan tunai dan barter. Semua tarifnya asumsi simulasi di `backend/valuation.py`. Ganti dengan hasil survei tim.
+- Panitia memilih satu mitra per paket. Kedua pihak boleh menolak, mengubah nominal dalam batas paket, atau menyetujui. Revisi membatalkan semua suara versi lama.
 - Setelah kedua persetujuan, aplikasi mengunci syarat, membuka cetak PDF dan membuat daftar bukti menurut promosi. Panitia menambahkan tautan HTTPS. Mitra dapat membukanya. Sistem tidak memeriksa isi tautan.
 - `/dashboard/katalog` adalah latihan mandiri dari versi awal. Centang dan hasil cetaknya tidak dapat menerbitkan kesepakatan. Formulir agen bisa mengimpor hingga 800 karakter dari berkas TXT. Salin ringkasan PDF atau Word secara manual.
 
@@ -59,6 +61,8 @@ Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berk
 | `backend/main.py` | Memuat data, mengatur CORS, memasang router dan menyediakan simulasi katalog lama. |
 | `backend/agent.py` | Menjalankan alat terpisah, membatasi pilihan model, dan menyiapkan rekomendasi. |
 | `backend/negotiation.py` | Menjalankan agen panitia dan agen UMKM yang saling menawar, maksimal 5 giliran. Tiap agen hanya menerima data rahasia pihaknya. Server menolak usulan di luar batas. |
+| `backend/packages.py` | Memecah kebutuhan dengan Gemini atau aturan, memeriksa barang dan jumlahnya tidak berubah, lalu membuat satu kasus per paket. |
+| `backend/valuation.py` | Tarif asumsi serta perhitungan nilai eksposur dan barter. |
 | `backend/workflow.py` | Memeriksa identitas, status, versi, kedua persetujuan dan penulisan atomik. |
 | `backend/test_workflow.py` | Menguji 15 mitra, peran, kasus kosong, konflik dua tab, revisi, penolakan, penyimpanan, dan respons alat tiruan. |
 

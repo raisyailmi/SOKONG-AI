@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import BriefForm from "./BriefForm";
 import Deal from "./Deal";
 import { labels, request, time, type Brief, type Decision, type HistoryData,
@@ -69,7 +69,11 @@ export default function Agent() {
       const fresh="goal" in payload;
       const data=await request<RecordData>(fresh?"kasus":"kasus/"+selection,session.key,
         fresh ? {...payload,request_id:crypto.randomUUID()} : {...payload,rev:item?.rev});
-      setSession({...session,items:[data,...session.items.filter(r=>r.id!==data.id)]});
+      // Satu pencarian bisa menghasilkan beberapa paket, jadi riwayat dibaca ulang.
+      if(fresh && (data.group?.total ?? 1)>1) {
+        const latest=await request<HistoryData>("kasus",session.key);
+        setSession({...latest,key:session.key});
+      } else setSession({...session,items:[data,...session.items.filter(r=>r.id!==data.id)]});
       if(fresh || ("action" in payload && payload.action==="pilih")) navigate("case",data.id);
     });
   }
@@ -81,10 +85,10 @@ export default function Agent() {
           onClick={()=>navigate("new")}>Cari sponsor</button>}
         {session && <button aria-current={page==="history"?"page":undefined} disabled={pending}
           onClick={()=>navigate("history")}>{committee?"Riwayat":"Pengajuan masuk"}</button>}
-        <Link href="/dashboard/katalog">Katalog <ArrowUpRight size={15}/></Link>
+        <Link href="/dashboard/katalog">Katalog</Link>
       </nav>
       {session && <div className={s.identity}>
-        <span>{info?.demo?"Demo · ":""}{committee?"Panitia":"UMKM"}</span>
+        <span>{info?.demo?"Demo sebagai ":""}{committee?"panitia":"UMKM"}</span>
         {info?.demo ? <button disabled={pending} onClick={()=>load(committee?"demo-mitra":"demo-panitia",true)}>
           Buka sebagai {committee?"UMKM":"panitia"}</button>:
           <button disabled={pending} onClick={()=>{setSession(undefined);navigate("new");}}>Keluar</button>}
@@ -94,40 +98,41 @@ export default function Agent() {
       {!info && <button onClick={()=>{setError("");setRetry(n=>n+1);}}>Hubungkan ulang</button>}
       {session && <button disabled={pending} onClick={()=>load(session.key)}>Muat ulang</button>}
     </div>}
-    {!info && !error && <p role="status">Menghubungkan ruang sponsor…</p>}
+    {!info && !error && <div role="status" className={s.skeleton}>
+      <span className={s.sr}>Memuat ruang sponsor</span><i/><i/><i/><i/></div>}
     {info && !session && <div className={s.login}>
-      <p className={s.tag}>Ruang sponsor</p>
-      <h1>Masuk sebagai panitia atau mitra.</h1>
-      <p>Gunakan kode dari pengelola. Kode hanya disimpan selama halaman ini terbuka.</p>
+      <h1>Masuk ke ruang sponsor</h1>
       <form onSubmit={e=>{e.preventDefault();load(String(new FormData(e.currentTarget).get("key")).trim());}}>
-        <label>Kode akses<input type="password" required name="key" autoComplete="current-password"/></label>
-        <button disabled={pending} className={s.dark}>Masuk <ArrowUpRight size={17}/></button>
+        <label>Kode akses<input type="password" required name="key" autoComplete="current-password"/>
+          <small>Minta kode ke pengelola. Kode dilupakan saat halaman ditutup.</small></label>
+        <button disabled={pending} className={s.dark}>Masuk</button>
       </form>
     </div>}
     {session && page==="new" && committee && <>
-      <p className={s.tag}>Ruang panitia</p>
-      <h1>Acara kamu butuh <em>apa?</em></h1>
-      <p className={s.intro}>Isi profil acara. Sokong akan mencocokkan kebutuhan, anggaran, dan promosi yang bisa kamu berikan.</p>
+      <h1>Cari sponsor</h1>
       <BriefForm start={start} ai={!!info?.ai} pending={pending} search={submit}/>
     </>}
     {session && page!=="new" && <div className={s.tools}>
-      {page==="case" && <button disabled={pending} onClick={()=>navigate("history")}><ArrowLeft size={16}/> Semua pengajuan</button>}
+      {page==="case" ? <button disabled={pending} onClick={()=>navigate("history")}><ArrowLeft size={16}/> {committee?"Riwayat":"Pengajuan masuk"}</button>
+        : <h1>{committee?"Riwayat":"Pengajuan masuk"}</h1>}
       <button disabled={pending} onClick={()=>load(session.key)}><RefreshCw size={15}/> Muat ulang</button>
     </div>}
     {session && page==="history" && <>
-      <h1>{committee?"Riwayat acara.":"Pengajuan masuk."}</h1>
-      <p className={s.intro}>Menampilkan hingga 50 pencarian terbaru. Muat ulang untuk melihat perubahan dari pihak lain.</p>
       <div className={s.history}>
         {session.items.length===0 && <p>Belum ada pengajuan.</p>}
         {session.items.map(r=><button key={r.id} disabled={pending} onClick={()=>navigate("case",r.id)}>
-          <span><strong>{r.brief.event}</strong>{r.offer?.name || r.brief.goal}</span>
-          <span>{labels[r.status]}<small>{time(r.log[r.log.length-1].at)}</small></span>
-          <ArrowUpRight size={21}/>
+          <span><strong>{r.brief.event}{committee && r.group && r.group.total>1 ? " · "+r.group.name : ""}</strong>{r.offer?.name || r.brief.goal}</span>
+          <span>{r.status==="menunggu" && !r.approvals.includes(session.role) ? <b className={s.badge}>Perlu persetujuanmu</b>
+            : labels[r.status]}<small>{time(r.log[r.log.length-1].at)}</small></span>
         </button>)}
       </div>
+      {session.items.length===50 && <p className={s.hint}>Hanya 50 pencarian terbaru yang ditampilkan.</p>}
     </>}
     {session && page==="case" && item && <Deal key={item.id} item={item} role={session.role} pending={pending}
-      demo={!!info?.demo} act={submit} edit={()=>navigate("new","",item.brief)}/>}
-    {info?.demo && <p className={s.disclaimer}>Demo lokal dengan data contoh. Peran bisa diganti untuk latihan. Tidak ada pesan atau pembayaran yang dikirim.</p>}
+      siblings={committee && item.group && item.group.total>1 ? session.items
+        .filter(r=>r.group?.id===item.group!.id).sort((a,b)=>a.group!.index-b.group!.index) : []}
+      open={id=>navigate("case",id)} demo={!!info?.demo} act={submit}
+      edit={()=>navigate("new","",{...item.brief,goal:item.group?.goal ?? item.brief.goal})}/>}
+    {info?.demo && <p className={s.disclaimer}>Demo dengan data contoh. Tidak ada pesan atau pembayaran yang dikirim.</p>}
   </div>;
 }

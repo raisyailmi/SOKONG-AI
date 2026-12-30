@@ -8,25 +8,15 @@
   grid-template-columns:1.04fr 1fr;
   align-items:center;
   gap:6%;
-  width:min(89%,1296px);
+  width:var(--page);
   margin:auto;
   padding-block:clamp(48px,7svh,92px) clamp(22px,4svh,62px);
   min-height:calc(100svh - clamp(76px,9svh,98px) - 15vw);
 }
 .copy h1 {
-  font: 800 clamp(57px, min(6.15vw,10.35svh),95px)/1.045 var(--font-jakarta), sans-serif;
-  letter-spacing:-.064em;
-  word-spacing:.042em;
-}
-.copy h1 em {
-  position:relative;
-  font: italic 1.2em/.96 Georgia, 'Times New Roman',serif;
-  letter-spacing:-.062em;
-  isolation:isolate;
-}
-.copy h1 svg {
-  position:absolute; z-index:-1; width:103%; height:.28em;
-  left:0; bottom:.035em; transform:rotate(-1deg);
+  font: 800 clamp(44px, min(5.2vw,9.5svh),78px)/1.08 var(--font-jakarta), sans-serif;
+  letter-spacing:-.04em;
+  text-wrap:balance;
 }
 .copy p {
   max-width:46ch; line-height:1.62; margin-block:clamp(24px,3.5vh,44px) 29px;
@@ -38,9 +28,8 @@
 .primary,.secondary,.turn {font-size:15px;font-weight:600;min-height:46px;gap:9px}
 .primary {padding:16px 24px; color:var(--forest-dark); border-radius:60px; background:var(--lime);}
 .primary:hover{background:#c5e53a}
-.primary svg,.secondary svg,.turn svg {transition:transform .24s;}
-.primary:hover svg {transform:translate(2px,-2px)}
-.secondary:hover svg {transform:translateY(3px)}
+.turn svg {transition:transform .24s;}
+.secondary {text-decoration:underline;text-underline-offset:5px}
 .display {width:94%; justify-self:center; transform:translateY(6%); padding-right:2%}
 .tilt {width:100%;container-type:inline-size;}
 .flip {display:block; perspective:1300px; width:100%; text-align:left; padding-bottom:12cqi; position:relative;}
@@ -69,7 +58,8 @@
   background-size:140px;opacity:.12;mix-blend-mode:screen;
 }
 .main {position:relative; display:flex; flex-direction:column;justify-content:center; padding:5cqi; background:var(--forest); }
-.number,.stub span {font: 500 2.08cqi/1.1 var(--font-geist-mono),monospace; text-transform:uppercase; letter-spacing:.13em;}
+.number {font-size:2.7cqi;}
+.stub span {font: 500 2.08cqi/1.1 var(--font-geist-mono),monospace; letter-spacing:.13em;}
 .number{color:var(--lime);margin-bottom:1.4cqi;}
 .main strong {font: 750 4.25cqi/1.25 var(--font-jakarta),sans-serif; letter-spacing:-.04em;}
 .cap {margin-top:6cqi; font-size:2.54cqi;color:#d2e0d6}
@@ -94,15 +84,13 @@
 .wave {transform-origin:171px 86px}
 @media (prefers-reduced-motion:no-preference) {
   .flip:hover .wave {animation:hello .8s ease-in-out 2;}
-  .copy h1 svg {animation:underline .65s .16s ease-out both;}
   .display {animation:present .75s cubic-bezier(.23,1,.32,1) both}
 }
 @keyframes hello {25% {transform:rotate(14deg)} 70% {transform:rotate(-14deg)}}
-@keyframes underline {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes present {from{translate:0 22px; rotate:4deg}to{translate:0;rotate:0deg}}
 @media(max-width:1023px) {
   .inner {gap:3%;grid-template-columns:1fr 1fr;min-height:auto;padding-block:64px 48px}
-  .copy h1 {font-size:6.35vw}
+  .copy h1 {font-size:5.4vw}
   .actions {gap:12px}
   .primary,.secondary {font-size:14px; padding:13px 14px}
   .secondary {padding-inline:0}
@@ -112,14 +100,14 @@
 @media(max-width:820px) {
   .inner {display:flex;flex-direction:column;align-items:center;gap:45px; padding-block:42px 38px}
   .copy {text-align:center}
-  .copy h1 {font-size:clamp(43px,11.65vw,73px);}
+  .copy h1 {font-size:clamp(36px,9.6vw,62px);}
   .copy p {margin:22px auto 18px;font-size:16px;text-wrap:balance;}
   .actions {justify-content:center;column-gap:20px;row-gap:3px}
   .primary {padding:14px 19px;}
   .display {max-width:470px;transform:none; padding:0; width:96%}
   .tilt {transform:rotate(-4deg) !important}
   .turn {font-size:13px}
-  .number {font-size:2.55cqi;}
+  .number {font-size:3.15cqi;}
   .cap {font-size:3.15cqi;}
   .trade {font-size:3.38cqi;}
   .main strong {font-size:4.7cqi;}
@@ -133,5 +121,5 @@
 }
 @media(prefers-reduced-motion:reduce){
   .tilt {transform:none !important}
-  .foil,.primary svg,.secondary svg,.turn svg {transition:none}
+  .foil,.turn svg {transition:none}
 }

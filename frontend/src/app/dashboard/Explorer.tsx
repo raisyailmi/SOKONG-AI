@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Search, ArrowDown, ArrowRight, MapPin, ArrowUpRight } from "lucide-react";
+import { Search } from "lucide-react";
 import BarterStory from "@/components/landing/BarterStory";
 import examples from "./mitra.json";
 import Negotiation from "./Negotiation";
@@ -62,8 +62,7 @@ export default function Explorer() {
 
   return <>
     <section className={s.workspace} id="mitra" aria-labelledby="cari">
-      <p className={s.label}>Ruang panitia</p>
-      <h1 id="cari">Cari mitra acara.</h1>
+      <h1 id="cari">Katalog mitra</h1>
       <div className={s.filters}>
         <label><Search size={20}/><input type="search" placeholder="Cari usaha, produk, atau jasa" aria-label="Cari usaha, produk, atau jasa"
           value={query} onChange={e=>setQuery(e.target.value)} /></label>
@@ -71,8 +70,8 @@ export default function Explorer() {
           {["Semua","Minuman","Percetakan","Konsumsi","Jasa & lainnya"].map(v =>
             <option key={v} value={v}>{v === "Semua" ? "Semua kategori" : v}</option>)}
         </select>
-        <span role="status">{results.length} mitra · {source === "server" ? "Data server" :
-          source === "loading" ? "Memuat server…" : source === "offline" ? "Server tidak tersedia, pakai contoh" : "Data contoh"}</span>
+        <span role="status">{results.length} mitra{source === "offline" ? ", data contoh karena server tidak tersedia" :
+          source === "local" ? ", data contoh" : ""}</span>
       </div>
       {current ? <div className={s.split}>
         <div className={s.list} role="group" aria-label="Hasil pencarian">
@@ -84,23 +83,21 @@ export default function Explorer() {
                 detail.current?.scrollIntoView({block:"start"});
               }
             }}>
-            <span>{p.nama_usaha}<small>{p.kategori}</small></span><ArrowRight size={18}/>
+            <span>{p.nama_usaha}<small>{p.kategori}</small></span>
           </button>)}
         </div>
         <article className={s.details} ref={detail} tabIndex={-1}>
-          <p className={s.label}>Potensi dukungan</p>
           <h2>{current.nama_usaha}</h2>
-          <span className={s.place}><MapPin size={16}/>{current.jarak_kampus}</span>
+          <span className={s.place}>{current.jarak_kampus}</span>
           <dl>
             <dt>Batas tunai</dt><dd>Rp{amount}</dd>
             <dt>Barter</dt><dd>{current.opsi_barter}</dd>
             <dt>Imbalan promosi</dt><dd>{current.kebutuhan_promosi}</dd>
           </dl>
           <div className={s.actions}>
-            {api && source === "server" && <Negotiation key={current.id} base={api} id={current.id} name={current.nama_usaha}/>}
-            <a href="#hitung">Coba hitung per peserta <ArrowDown size={16}/></a>
-            <a href="#tukar">Proposal &amp; draf surat <ArrowDown size={16}/></a>
-            <a className={s.back} href="#mitra">Kembali ke daftar <ArrowUpRight size={16}/></a>
+            {api && <Negotiation key={current.id} base={api} id={current.id} name={current.nama_usaha} ready={source === "server"}/>}
+            <a href="#hitung">Latihan dan contoh surat</a>
+            <a className={s.back} href="#mitra">Kembali ke daftar</a>
           </div>
         </article>
       </div> : <div className={s.empty}>

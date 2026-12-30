@@ -15,9 +15,16 @@ export type Brief = {
   event: string; location: string; audience: string; goal: string; target: number;
   people: number; facilities: Facility[]; use_ai: boolean;
 };
+export type Value = {
+  exposure: Partial<Record<Facility, number>>; exposure_total: number;
+  goods: {item: string; qty: number; unit: number; amount: number}[];
+  barter_total: number; support_total: number; ratio: number;
+};
+export type Group = { id: string; index: number; total: number; name: string; goal: string };
 export type Offer = {
   id: string; name: string; cap: number; cash: number; per_person: number; gap: number;
   barter: string; return_for: string; needs: Facility[]; hits: string[]; audience_hits: string[];
+  value?: Value;
 };
 export type Turn = {
   by: Role; action: "usul" | "terima" | "mundur"; cash: number | null;
@@ -27,7 +34,7 @@ export type Talk = { partner: string; agreed: boolean; mode: string; note?: stri
 export type RecordData = {
   id: string; rev: number; version: number; mode: string; status: keyof typeof labels;
   brief: Brief; options: Offer[]; blocked: {name: string; missing: Facility[]}[];
-  offer: Offer | null; talk?: Talk; approvals: Role[]; evidence: {label: string; link: string | null}[];
+  offer: Offer | null; talk?: Talk; group?: Group; exposure?: Partial<Record<Facility, number>>; approvals: Role[]; evidence: {label: string; link: string | null}[];
   log: {at: string; action: string; summary: string}[];
 };
 export type HistoryData = { role: Role; items: RecordData[] };

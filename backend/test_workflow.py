@@ -5,13 +5,15 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from main import app, DATA_UMKM
-from agent import Brief, make_case
+from agent import Brief, generate, make_case
 from negotiation import limit, negotiate_deal
+from packages import check_split, split_rules
+from valuation import BARTER, exposure
 
 ADMIN = "a" * 28
 KEYS = {p["id"]: p["id"] + "b" * 24 for p in DATA_UMKM}
@@ -127,9 +129,55 @@ class Flow(unittest.TestCase):
         # Promosi tambahan menaikkan dana dari 70% ke 85% batas Rp300.000.
         self.assertEqual([turns[1]["cash"], turns[3]["cash"]], [210000, 255000])
         self.assertEqual(case["offer"]["cash"], 255000)
-        self.assertEqual(case["offer"]["needs"], ["stan", "mc", "logo"])
-        self.assertIn("logo", case["offer"]["return_for"])
+        self.assertEqual(case["offer"]["needs"], ["stan", "mc", "distribusi"])
+        self.assertIn("brosur", case["offer"]["return_for"])
         self.assertEqual(case["approvals"], [])
+
+    def test_valuation(self):
+        self.assertEqual(exposure(500, ["mc", "distribusi"]), {"mc": 120000, "distribusi": 125000})
+        self.assertEqual(set(BARTER), {p["id"] for p in DATA_UMKM})
+        case = self.choose()
+        value = case["offer"]["value"]
+        self.assertEqual(value["barter_total"], 450000)
+        self.assertEqual(value["support_total"], case["offer"]["cash"] + 450000)
+        self.assertEqual(set(value["exposure"]), set(case["offer"]["needs"]))
+        revised = self.act(case, "revisi", cash=200000, note="Turun")
+        self.assertEqual(revised["offer"]["value"]["support_total"], 650000)
+
+    def test_split_rules(self):
+        self.assertEqual(split_rules("40 kotak nasi untuk konsumsi panitia, cetak 2 spanduk dan 10 hadiah doorprize"),
+            [("Konsumsi", "40 kotak nasi untuk konsumsi panitia"), ("Percetakan", "cetak 2 spanduk"),
+             ("Hadiah", "10 hadiah doorprize")])
+        for whole in ("Butuh konsumsi untuk 40 panitia. Utamakan nasi atau kudapan.", "meja dan kursi",
+                      "nasi untuk panitia dan pembicara"):
+            self.assertEqual([goal for _, goal in split_rules(whole)], [whole])
+        self.assertEqual(len(split_rules("nasi, spanduk, doorprize, kaos dan foto")), 3)
+        goal = "40 nasi dan 2 spanduk"
+        good = [{"name": "Konsumsi", "goal": "40 nasi"}, {"name": "Cetak", "goal": "2 spanduk"}]
+        self.assertEqual(len(check_split(goal, good)), 2)
+        for bad in ([good[0]], [good[0], {"name": "Cetak", "goal": "3 spanduk"}],
+                    good + [{"name": "Foto", "goal": "foto"}], [], None):
+            with self.assertRaises(ValueError):
+                check_split(goal, bad)
+
+    def test_packages_are_independent(self):
+        every = ["stan", "mc", "logo", "sosial", "distribusi"]
+        payload = brief(goal="40 kotak nasi, cetak spanduk", facilities=every)
+        for _ in range(2):  # Permintaan ulang tidak menggandakan paket.
+            r = self.client.post(self.url, json=payload, headers=auth(ADMIN))
+            self.assertEqual(r.status_code, 200, r.text)
+        items = self.client.get(self.url, headers=auth(ADMIN)).json()["items"]
+        packs = sorted(items, key=lambda c: c["group"]["index"])
+        self.assertEqual([c["group"]["name"] for c in packs], ["Konsumsi", "Percetakan"])
+        self.assertEqual(packs[0]["id"], payload["request_id"])
+        ids = [o["id"] for c in packs for o in c["options"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        food = self.act(packs[0], "pilih", partner_id="umkm-03")
+        self.act(packs[1], "pilih", partner_id="umkm-02")
+        self.act(food, "tolak", KEYS["umkm-03"], note="Stok habis")
+        # Penolakan satu paket tidak mengubah paket lain, dan tiap mitra hanya melihat paketnya.
+        seen = self.client.get(self.url, headers=auth(KEYS["umkm-02"])).json()["items"]
+        self.assertEqual([(c["status"], c["offer"]["id"]) for c in seen], [("menunggu", "umkm-02")])
 
     def scripted(self, *moves):
         """Menjalankan negosiasi dengan jawaban model tiruan, lalu mengembalikan hasil dan isi permintaan."""
@@ -168,6 +216,22 @@ class Flow(unittest.TestCase):
         bad = {"action": "usul", "cash": 350000, "facilities": ["stan", "mc", "banner"]}
         talk, _ = self.scripted(bad, bad)
         self.assertEqual(talk["mode"], "aturan")
+
+    def test_busy_server_retried_once(self):
+        from google.genai.errors import ClientError, ServerError
+        busy = ServerError(503, {"error": {"message": "sibuk"}})
+        client = MagicMock()
+        call = client.models.generate_content
+        with patch("agent.time.sleep"):
+            call.side_effect = [busy, "ok"]
+            self.assertEqual(generate(client, float("inf"), model="x"), "ok")
+            for error, stop_at, calls in ((busy, float("inf"), 2), (busy, 0, 1),
+                                          (ClientError(400, {"error": {}}), float("inf"), 1)):
+                call.reset_mock()
+                call.side_effect = error
+                with self.assertRaises(type(error)):
+                    generate(client, stop_at, model="x")
+                self.assertEqual(call.call_count, calls)
 
     def test_no_deal_keeps_options(self):
         case = self.create(goal="20 gelas kopi")

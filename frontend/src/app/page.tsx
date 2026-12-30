@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, ArrowUp, Plus, Store, GraduationCap } from "lucide-react";
+import { Plus } from "lucide-react";
 import Navbar, { Brand } from "@/components/layout/Navbar";
 import Hero from "@/components/landing/Hero";
 import Walkthrough from "@/components/landing/Walkthrough";
@@ -14,36 +14,35 @@ const questions = [
 
 export default function Home() {
   return (
-    <div id="atas">
+    <div>
       <Navbar/>
       <main id="utama">
         <Hero/>
         <Walkthrough/>
         <section className={s.benefits} id="manfaat">
-          <h2>Satu acara.<br/><em>Dua pihak diuntungkan.</em></h2>
+          <h2>Manfaat</h2>
           <div className={s.columns}>
-            <div><GraduationCap size={38} strokeWidth={1.6}/><h3>Untuk panitia</h3>
-              <p>Masih kurang 40 nasi kotak? Cari mitra yang punya kapasitas itu, lalu cek apakah timmu bisa memenuhi permintaan promosinya.</p>
+            <div><h3>Untuk panitia</h3>
+              <p>Dapatkan dana, konsumsi, atau cetakan dari usaha sekitar kampus. Imbalan promosinya jelas sejak awal.</p>
             </div>
-            <div><Store size={35} strokeWidth={1.6}/><h3>Untuk UMKM</h3>
-              <p>Satu stan di acara kampus bisa jadi tempat mengenalkan produk. Sepakati lokasi, waktu promosi, dan bukti yang bisa kamu periksa setelah acara.</p>
+            <div><h3>Untuk UMKM</h3>
+              <p>Kenalkan produk ke mahasiswa lewat stan, logo, atau sebutan MC. Panitia melampirkan bukti promosinya setelah acara.</p>
             </div>
           </div>
         </section>
         <section id="faq" className={s.faq}>
-          <h2>Sering ditanya.</h2>
+          <h2>Pertanyaan umum</h2>
           <div>{questions.map(([q,a]) => <details key={q}>
             <summary>{q} <Plus size={20}/></summary><p>{a}</p>
           </details>)}</div>
         </section>
         <section className={s.last}>
-          <h2>Acara berikutnya,<br/><em>siapa yang menyokong?</em></h2>
-          <Link href="/dashboard">Mulai cari sponsor <ArrowUpRight size={20}/></Link>
+          <h2>Coba dengan acaramu</h2>
+          <Link href="/dashboard">Cari sponsor</Link>
         </section>
       </main>
       <footer className={s.footer}>
         <Brand/><span>Tech League · GDGoC IPB</span>
-        <a href="#atas" aria-label="Kembali ke atas"><ArrowUp size={20}/></a>
       </footer>
     </div>
   );

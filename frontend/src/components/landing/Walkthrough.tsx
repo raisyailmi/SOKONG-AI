@@ -1,55 +1,35 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { ArrowDown, ArrowUpRight, Check, Coffee, FileText, Printer, Utensils, Clock3 } from "lucide-react";
+import { Check, Coffee, Printer, Utensils } from "lucide-react";
 import s from "./Walkthrough.module.css";
 
 const chapters = [
   {
-    id: "cara-kerja", label: "Cari sponsor",
-    title: "Satu acara, banyak pintu.",
-    text: "Panitia butuh 20 gelas kopi. Mengirim proposal ke setiap usaha di sekitar kampus makan waktu, apalagi kalau belum tahu apa yang bisa ditukar.",
+    id: "cara-kerja", title: "Isi kebutuhan acara",
+    text: "Tulis yang kamu butuhkan dan promosi yang bisa kamu berikan. Sokong memilihkan mitra yang cocok.",
   },
   {
-    id: "kebutuhan", label: "Pilih mitra",
-    title: "Mulai dari yang dibutuhkan.",
-    text: "Isi kebutuhan dan fasilitas yang tersedia. Sokong menyaring usaha yang sesuai lalu membandingkan usulan tunai dan barter.",
+    id: "negosiasi", title: "Lihat simulasi tawar-menawar",
+    text: "Agen panitia dan agen UMKM merundingkan dana tunai, barang, dan promosi. Hasilnya bisa kamu tawar ulang.",
   },
   {
-    id: "negosiasi", label: "Simulasi negosiasi",
-    title: "Apa imbalannya?",
-    text: "Bandingkan usulan dengan kemampuan mitra. Kamu dan mitra dapat menawar ulang dana tunai sebelum menyetujui draf.",
-  },
-  {
-    id: "keputusan", label: "Tinjau bersama",
-    title: "Keputusan ada di tanganmu.",
-    text: "Periksa lagi nilai tunai, jumlah produk dan janji promosi. Kesepakatan terbit setelah panitia dan mitra menyetujui versi yang sama.",
+    id: "keputusan", title: "Setujui bersama",
+    text: "Kesepakatan terbit setelah panitia dan UMKM menyetujui versi yang sama.",
   },
 ];
 
 function Scene({ index }: { index: number }) {
   if (index === 0) return (
-    <div className={s.pile}>
-      {[0, 1, 2].map(n => <div key={n} aria-hidden={n !== 2} className={s.letter}>
-        <FileText size={31} strokeWidth={1.5} />
-        <small>Panitia festival kampus</small>
-        <strong>Proposal kerja sama</strong>
-        <i/><i/><i/>
-        <span><Clock3 size={15}/> Menunggu balasan</span>
-      </div>)}
-    </div>
-  );
-  if (index === 1) return (
     <div className={s.match}>
-      <small>Kebutuhan · 20 gelas kopi</small>
+      <small>Butuh 20 gelas kopi</small>
       <div><Printer/> Cetak Kilat Mahasiswa</div>
       <div><Coffee/> Kopi Sudut Kampus <Check/></div>
       <div><Utensils/> Ayam Geprek Juara Kos</div>
     </div>
   );
-  if (index === 2) return (
+  if (index === 1) return (
     <div className={s.messages}>
       <div><small>Panitia</small>Bisa bantu 20 gelas kopi untuk panitia?</div>
       <div><small>Kopi Sudut Kampus</small>Bisa. Kami juga punya 50 voucer. Ada ruang untuk stan 2 × 2 meter?</div>
@@ -58,11 +38,10 @@ function Scene({ index }: { index: number }) {
   );
   return (
     <div className={s.draft}>
-      <small>Contoh draf · SKG 001</small>
+      <small>Contoh draf</small>
       <b>Festival Kampus ×<br/> Kopi Sudut Kampus</b>
       <p>20 gelas kopi dan 50 voucer diskon 50%</p>
       <p>Stan 2 × 2 m dan promosi saat pembukaan</p>
-      <strong>Untuk ditinjau</strong>
     </div>
   );
 }
@@ -101,16 +80,12 @@ export default function Walkthrough() {
     <div className={s.story} ref={wrap}>
       <div className={s.inner}>
         <div>
-          {chapters.map(({id, label, title, text}, i) => (
+          {chapters.map(({id, title, text}, i) => (
             <section key={id} id={id} className={s.chapter}>
               <div>
-                <small>0{i+1} / 04 &nbsp; {label}</small>
                 <h2>{title}</h2>
                 <p>{text}</p>
                 <div className={s.inline}><Scene index={i} /></div>
-                {i + 1 < chapters.length
-                  ? <a href={"#" + chapters[i+1].id}>{chapters[i+1].label} <ArrowDown size={16}/></a>
-                  : <Link href="/dashboard">Coba sendiri <ArrowUpRight size={17}/></Link>}
               </div>
             </section>
           ))}

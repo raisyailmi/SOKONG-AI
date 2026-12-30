@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import s from "./Navbar.module.css";
 
 export function Brand() {
@@ -24,9 +23,7 @@ export default function Navbar({ workspace = false }: { workspace?: boolean }) {
           <a href="#manfaat">Manfaat</a>
           <a href="#faq">FAQ</a>
         </div>}
-        <Link className={s.open} href={workspace ? "/" : "/dashboard"}>
-          {workspace ? "Ke beranda" : "Buka aplikasi"} <ArrowUpRight size={17} />
-        </Link>
+        {!workspace && <Link className={s.open} href="/dashboard">Buka aplikasi</Link>}
       </nav>
     </header>
   );

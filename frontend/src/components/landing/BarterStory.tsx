@@ -2,14 +2,8 @@
 
 import { useRef, useState } from "react";
 import {
-  ArrowDown,
-  ArrowUpRight,
-  ClipboardCheck,
   Loader2,
   Printer,
-  ReceiptText,
-  Sparkles,
-  Users,
 } from "lucide-react";
 import {
   motion,
@@ -144,14 +138,9 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
           <div className="sk-tutorial">
             <section id="hitung">
               <div>
-                <p className="sk-kicker">
-                  <Users size={18} /> 01 / 03 &nbsp; Simulasi anggaran
-                </p>
-                <h2>Berapa per peserta?</h2>
+                <h2>Hitung per peserta</h2>
                 <p>
-                  Geser jumlah peserta untuk menghitung batas dukungan tunai
-                  dari {sponsor.name} per orang. Barang dan diskon tidak masuk
-                  hitungan.
+                  Batas tunai dari {sponsor.name}, tanpa barang dan diskon.
                 </p>
                 <label htmlFor="peserta">
                   Perkiraan peserta{" "}
@@ -168,24 +157,18 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   aria-valuetext={people + " peserta"}
                 />
                 <output htmlFor="peserta">
-                  Rp{sponsor.amount} ÷ {people} ≈ <b>Rp{perHead} per peserta</b>
+                  <b>Rp{perHead} per peserta</b> dari Rp{sponsor.amount}
                 </output>
-                <a href="#tukar">
-                  Lihat syarat barter <ArrowDown size={16} />
-                </a>
               </div>
             </section>
 
             <section id="tukar">
               <div>
-                <p className="sk-kicker">
-                  <ReceiptText size={18} /> 02 / 03 &nbsp; Timbal balik
-                </p>
-                <h2>Apa yang ditukar?</h2>
+                <h2>Coba tawar-menawar</h2>
                 <p>
                   {aiDialog
                     ? `Simulasi dengan ${sponsor.name} untuk acara ${eventName}.`
-                    : `Latihan mandiri. Sesuaikan profil acara untuk melihat contoh percakapan dengan ${sponsor.name}.`}
+                    : `Ubah data acara, lalu lihat contoh percakapan dengan ${sponsor.name}.`}
                 </p>
 
                 <div className="mt-4 space-y-2.5">
@@ -211,7 +194,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                     <span className="truncate pr-2">
                       {proposalFileName
                         ? `Berkas dipilih: ${proposalFileName}`
-                        : "TXT dibaca otomatis. PDF / Word hanya nama berkas."}
+                        : "Hanya isi berkas TXT yang dibaca."}
                     </span>
                     <span className="shrink-0 rounded-full bg-lime px-3 py-1 font-semibold text-forest-dark">
                       {proposalFileName ? "Ganti file" : "Pilih file"}
@@ -246,7 +229,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                     type="button"
                     onClick={handleNegotiateAI}
                     disabled={isNegotiating}
-                    className="mt-1 flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-forest-dark transition-transform hover:scale-[1.01] disabled:opacity-60"
+                    className="mt-1 flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-forest-dark disabled:opacity-60"
                   >
                     {isNegotiating ? (
                       <>
@@ -255,7 +238,6 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                       </>
                     ) : (
                       <>
-                        <Sparkles size={16} />
                         {aiDialog
                           ? "Ulangi simulasi"
                           : "Lihat simulasi"}
@@ -292,21 +274,15 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   </div>
                 )}
 
-                <a href="#tinjau">
-                  Cek kesiapan panitia <ArrowDown size={16} />
-                </a>
               </div>
             </section>
 
             <section id="tinjau">
               <div>
-                <p className="sk-kicker">
-                  <ClipboardCheck size={18} /> 03 / 03 &nbsp; Tinjauan
-                </p>
-                <h2>Siap dibahas?</h2>
+                <h2>Cetak contoh surat</h2>
                 <p>
-                  Centang setiap poin yang sudah diperiksa oleh panitia sebelum
-                  mencetak contoh surat. Persetujuan kedua pihak dilakukan di ruang sponsor.
+                  Centang semua poin dulu. Surat ini hanya latihan. Persetujuan
+                  sebenarnya ada di ruang sponsor.
                 </p>
                 <fieldset>
                   <legend className="sr-only">Meninjau penawaran</legend>
@@ -326,26 +302,18 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   ))}
                 </fieldset>
                 <p role="status" className="sk-status">
-                  {count} dari 3 diperiksa ·{" "}
-                  {count === 3
-                    ? "Contoh siap dicetak"
-                    : "Masih ada yang perlu dicek"}
+                  {count} dari 3 sudah dicek
                 </p>
 
-                {count === 3 && (
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="mt-4 flex items-center gap-2 rounded-full border border-lime bg-lime px-5 py-3 text-sm font-semibold text-forest-dark transition-transform hover:scale-[1.01]"
-                  >
-                    <Printer size={16} />
-                    Cetak / Simpan Draf Surat (PDF)
-                  </button>
-                )}
-
-                <a href="#mitra">
-                  Pilih mitra lain <ArrowUpRight size={18} />
-                </a>
+                <button
+                  type="button"
+                  disabled={count < 3}
+                  onClick={() => window.print()}
+                  className="mt-4 flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-sm font-semibold text-forest-dark disabled:opacity-50"
+                >
+                  <Printer size={16} />
+                  Cetak atau simpan PDF
+                </button>
               </div>
             </section>
           </div>
@@ -359,8 +327,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
               <div className="sk-edge">
                 <strong>sokong</strong>
                 <small>
-                  {count === 3 ? "CONTOH DRAF" : "SIMULASI"} /{" "}
-                  {sponsor.id}
+                  Contoh draf
                 </small>
               </div>
               <h3>{sponsor.name}</h3>
@@ -377,17 +344,17 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                 <b>{rupiah.format(people)}</b>
               </div>
               <div className="sk-unit">
-                <motion.i className="sk-marker" style={{ scaleX: budget }} />≈
-                Rp{perHead} <span>/ peserta</span>
+                <motion.i className="sk-marker" style={{ scaleX: budget }} />
+                Rp{perHead} <span>per peserta</span>
               </div>
               <div className="sk-terms">
                 <motion.i className="sk-marker" style={{ scaleX: mark }} />
                 <p>
-                  <small>MITRA MENAWARKAN</small>
+                  <small>Mitra menawarkan</small>
                   {sponsor.barter}
                 </p>
                 <p>
-                  <small>PANITIA MENYEDIAKAN</small>
+                  <small>Panitia menyediakan</small>
                   {sponsor.benefit}
                 </p>
               </div>
@@ -397,7 +364,7 @@ export default function BarterStory({ sponsor }: { sponsor: Partner }) {
                   className="sk-stamp"
                   style={quiet ? {} : { opacity: stamp, scale: zoom }}
                 >
-                  {count === 3 ? "CONTOH · 3/3" : `DRAF · ${count}/3`}
+                  {count}/3 dicek
                 </motion.strong>
               </div>
             </motion.div>
