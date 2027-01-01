@@ -4,9 +4,18 @@ SOKONG membantu koordinator sponsor acara kampus mencari mitra UMKM. Panitia men
 
 Contoh kerja untuk Tech League GDGoC IPB. Gunakan data fiktif. Penerbitan di aplikasi hanya mencatat hasil uji. Tidak ada pembayaran, pengiriman pesan ke luar aplikasi, verifikasi identitas, atau tanda tangan digital.
 
+## Coba versi publik
+
+| Halaman | Isi |
+| --- | --- |
+| [sokong-ai.vercel.app](https://sokong-ai.vercel.app) | Beranda dan penjelasan cara kerja. |
+| [Demo latihan](https://sokong-ai.vercel.app/dashboard/demo) | Bisa langsung dicoba tanpa kode akses. Memakai tarif contoh, tanpa Gemini. |
+| [Ruang sponsor](https://sokong-ai.vercel.app/dashboard) | Pencarian mitra, negosiasi agen, persetujuan, dan bukti. Perlu kode akses dari tim. |
+| [Dokumentasi API](https://sokong-backend.vercel.app/docs) | Daftar endpoint FastAPI. |
+
 ## Fitur dan batas kendali
 
-- `/` memuat pengantar dengan tiket dua sisi dan ilustrasi.
+- `/` memuat pengantar dengan tiket dua sisi, ilustrasi, dan maskot lebah 3D. Maskot terbang mengikuti posisi gulir, berganti ekspresi di tiap bagian, dan menampilkan tips saat diklik. Maskot bisa dikecilkan. Jika perangkat meminta gerak dikurangi atau WebGL gagal dimuat, yang tampil adalah gambar diam.
 - `/dashboard/demo` adalah latihan di browser tanpa kode akses. Ubah jumlah peserta, tawarkan promosi tambahan, lalu coba kedua persetujuan. Latihan memakai tarif contoh untuk nasi ayam, tanpa Gemini atau penyimpanan.
 - `/dashboard` memuat formulir acara, target Rp100.000 sampai Rp500.000, rekomendasi hingga tiga mitra, riwayat dan peran terpisah.
 - Kebutuhan dipecah menjadi maksimal tiga paket mikro, misalnya konsumsi dan percetakan. Target Rp100.000 sampai Rp500.000 berlaku per paket. Tiap paket punya mitra, negosiasi, persetujuan, dan bukti sendiri.
@@ -60,13 +69,14 @@ Buka [ruang sponsor](http://localhost:3000/dashboard) dan [dokumentasi FastAPI](
 
 ## Teknologi dan arsitektur
 
-Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules dan Motion berkomunikasi dengan FastAPI dan Pydantic. Penyimpanan menggunakan SQLite lokal atau PostgreSQL dengan psycopg. Katalog uji ada di `backend/umkm_data.json`. Konfigurasi promosi wajib untuk setiap ID ada di `PROFILES` dalam `backend/agent.py`.
+Next.js App Router, React, TypeScript, Tailwind CSS, CSS Modules, Motion dan Three.js (maskot 3D) berkomunikasi dengan FastAPI dan Pydantic. Penyimpanan menggunakan SQLite lokal atau PostgreSQL dengan psycopg. Katalog uji ada di `backend/umkm_data.json`. Konfigurasi promosi wajib untuk setiap ID ada di `PROFILES` dalam `backend/agent.py`.
 
 | Berkas | Yang perlu dipahami tim |
 | --- | --- |
 | `frontend/src/app/dashboard/BriefForm.tsx` | Mengambil profil acara, batas, dan persetujuan penggunaan Gemini. |
 | `frontend/src/app/dashboard/Agent.tsx` dan `api.ts` | Menangani sesi, permintaan API, daftar kasus dan pergantian tampilan. |
 | `frontend/src/app/dashboard/Deal.tsx` | Menampilkan rincian paket, tugas manusia, jejak tindakan dan bukti. |
+| `frontend/src/components/landing/Mascot.tsx` | Menampilkan maskot dan tips. `mascotScene.ts` memuat `public/maskot.glb` dengan Three.js, `mascotFace.ts` mengatur ekspresi, dan `flight.ts` mengatur jalur terbang. |
 | `backend/main.py` | Memuat data, mengatur CORS, memasang router dan menyediakan simulasi katalog lama. |
 | `backend/agent.py` | Menjalankan alat terpisah, membatasi pilihan model, dan menyiapkan rekomendasi. |
 | `backend/negotiation.py` | Menjalankan agen panitia dan agen UMKM yang saling menawar, maksimal 5 giliran. Tiap agen hanya menerima data rahasia pihaknya. Server menolak usulan di luar batas. |
@@ -100,12 +110,32 @@ Tempatkan variabel server di lingkungan proses backend atau `backend/.env` yang 
 | `SOKONG_PANITIA_KEY` | Kode akses privat satu tim panitia. Gunakan string acak unik minimal 20 karakter. |
 | `SOKONG_UMKM_KEYS` | Objek JSON dengan ID sebagai kunci dan kode akses acak unik sebagai nilai. Contoh bentuk `{"umkm-03":"<kode-acak-mitra>"}`. Ganti placeholder. Hanya ID terdaftar yang bisa dipilih saat demo lokal dimatikan. |
 | `GEMINI_API_KEY` | Kunci server opsional untuk mengaktifkan pilihan Gemini. Gunakan data sintetis. Profil acara dan data kandidat dapat dikirim ke model saat dipilih. |
-| `GEMINI_MODEL` | Nama model yang mendukung pemanggilan fungsi. Default gemini-2.5-flash-lite. Verifikasi ketersediaan model pada akun tim. |
+| `GEMINI_MODEL` | Nama model yang mendukung pemanggilan fungsi. Default di kode `gemini-2.5-flash-lite`. Google membatasi model 2.5 untuk akun yang sudah pernah memakainya, jadi isi dengan `gemini-3.5-flash-lite` untuk proyek baru. Cek [daftar model Gemini](https://ai.google.dev/gemini-api/docs/models) bila model ditolak. |
 
-Untuk uji publik, gunakan dua proyek terpisah dengan direktori akar frontend dan backend. Isi variabel masing-masing, pasang basis data PostgreSQL uji, dan pastikan domain frontend ada dalam FRONTEND_ORIGINS. Uji GET /api/agen/status sebelum merekam. Buka dua sesi browser terpisah. Masuk dengan kode panitia dan kode milik UMKM yang dipilih. Jika ingin mendemonstrasikan seluruh katalog, daftarkan 15 kode. Bagikan kode uji kepada juri melalui kanal yang disediakan panitia. Jangan masukkan rahasia ke repo. Seluruh kode akses di sesi saat ini hilang ketika halaman dimuat ulang. Masuk ulang untuk melihat riwayat.
+## Deploy di Vercel
+
+Versi publik terdiri dari dua proyek Vercel dari repositori yang sama. Datanya disimpan di PostgreSQL Neon.
+
+| Proyek | Root Directory | Alamat | Variabel |
+| --- | --- | --- | --- |
+| Frontend | `frontend` | https://sokong-ai.vercel.app | `NEXT_PUBLIC_API_URL` |
+| Backend | `backend` | https://sokong-backend.vercel.app | `FRONTEND_ORIGINS`, `DATABASE_URL`, `SOKONG_PANITIA_KEY`, `SOKONG_UMKM_KEYS`, `GEMINI_API_KEY`, `GEMINI_MODEL` |
+
+Untuk memasang salinan sendiri:
+
+1. Buat kedua proyek dengan Root Directory seperti di tabel.
+2. Buat database Neon, lalu isi `DATABASE_URL` di proyek backend. Tabel dibuat otomatis.
+3. Isi variabel backend lainnya. `FRONTEND_ORIGINS` harus memuat alamat frontend, misalnya `https://sokong-ai.vercel.app`. Tanpa itu, browser memblokir permintaan ke API.
+4. Isi `NEXT_PUBLIC_API_URL` di proyek frontend dengan alamat backend.
+5. Deploy ulang setiap kali variabel berubah.
+6. Buka [`/api/agen/status`](https://sokong-backend.vercel.app/api/agen/status). Nilai `"database":"postgres"` berarti `DATABASE_URL` terbaca, dan `"ai":true` berarti kunci Gemini terisi. Setelah itu, tetap coba satu alur lengkap dari pencarian sampai bukti.
+
+Untuk mencoba dua peran, buka dua sesi browser terpisah. Masuk dengan kode panitia di satu sesi dan kode UMKM yang dipilih di sesi lain. Jika ingin mendemonstrasikan seluruh katalog, daftarkan 15 kode. Bagikan kode uji kepada juri melalui kanal yang disediakan panitia. Jangan masukkan rahasia ke repo. Kode akses di sesi hilang ketika halaman dimuat ulang. Masuk ulang untuk melihat riwayat.
+
+## Batas prototipe
 
 Batas prototipe ini adalah satu tim panitia, kode akses per peran, dan data fiktif. Sebelum digunakan publik dengan data nyata, siapkan akun individual, pengelolaan akses, pembatasan permintaan, penanganan data pribadi, dan verifikasi kepemilikan usaha. Riwayat lokal, mode Gemini langsung, dan PostgreSQL perlu diuji terpisah. Jangan mendemonstrasikan aturan lokal sebagai panggilan Gemini.
 
 ## Lisensi dan kredit
 
-Lisensi MIT mengikuti [LICENSE](LICENSE). Katalog contoh, frontend dan backend berasal dari repositori SOKONG-AI. Pustaka tercantum di [package.json](frontend/package.json) dan [requirements.txt](backend/requirements.txt). Ikon dari Lucide, font Geist dan Plus Jakarta Sans. Pengembangan dibantu ChatGPT untuk ide, penulisan dan perapian kode, dokumentasi, penelusuran masalah serta pengujian. Tim perlu meninjau penggunaan aktual dan mendeklarasikannya pada berkas lomba.
+Lisensi MIT mengikuti [LICENSE](LICENSE). Katalog contoh, frontend dan backend berasal dari repositori SOKONG-AI. Pustaka tercantum di [package.json](frontend/package.json) dan [requirements.txt](backend/requirements.txt). Ikon dari Lucide, font Geist dan Plus Jakarta Sans. Pengembangan dibantu ChatGPT dan Claude. ChatGPT dipakai untuk ide, penulisan dan perapian kode, dokumentasi, penelusuran masalah serta pengujian. Claude dipakai untuk kode agen, negosiasi dan valuasi, perapian tampilan, penelusuran masalah, pengujian, serta dokumentasi. Tim perlu meninjau penggunaan aktual dan mendeklarasikannya pada berkas lomba.

@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend SOKONG AI
 
-## Getting Started
+Antarmuka SOKONG AI, dibuat dengan Next.js App Router, React, dan TypeScript. Versi publiknya ada di [sokong-ai.vercel.app](https://sokong-ai.vercel.app). Penjelasan produk, backend, dan deploy ada di [README utama](../README.md).
 
-First, run the development server:
+## Menjalankan
 
-```bash
+Siapkan Node.js 22 LTS. Jalankan backend lebih dulu sesuai README utama, lalu buka PowerShell di folder ini.
+
+```powershell
+npm ci
+$env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:8000'
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka http://localhost:3000. Halaman `/dashboard/demo` bisa dicoba tanpa backend. Supaya alamat API tidak perlu diisi setiap kali, simpan `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000` di `.env.local`. Jangan simpan rahasia di sana karena variabel `NEXT_PUBLIC_` ikut terkirim ke browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Sebelum push, jalankan:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```powershell
+npm run lint
+npm run build
+```
 
-## Learn More
+## Halaman
 
-To learn more about Next.js, take a look at the following resources:
+| Alamat | Berkas | Isi |
+| --- | --- | --- |
+| `/` | `src/app/page.tsx` | Beranda, cara kerja, FAQ, dan maskot. |
+| `/dashboard` | `src/app/dashboard/Agent.tsx` | Ruang sponsor: pencarian, negosiasi, persetujuan, dan bukti. |
+| `/dashboard/demo` | `src/app/dashboard/demo/page.tsx` | Latihan di browser tanpa kode akses. |
+| `/dashboard/katalog` | `src/app/dashboard/Explorer.tsx` | Latihan katalog dari versi awal. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Semua permintaan ruang sponsor ke backend lewat `src/app/dashboard/api.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Maskot 3D
 
-## Deploy on Vercel
+Kodenya ada di `src/components/landing/`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `Mascot.tsx` menampilkan maskot, tips, dan tombol untuk mengecilkannya.
+- `mascotScene.ts` memuat `public/maskot.glb` dengan Three.js dan menggerakkan badan serta sayap.
+- `mascotFace.ts` mengatur ekspresi wajah.
+- `flight.ts` mengatur jalur terbang saat halaman digulir.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Nama bagian di berkas GLB, seperti `Head`, `Wing.L`, dan `Arm.R`, dipakai langsung oleh kode. Pertahankan nama itu jika modelnya diganti.
